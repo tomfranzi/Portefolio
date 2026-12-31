@@ -1,351 +1,340 @@
 import { useEffect, useRef } from 'react';
-import type { CSSProperties, KeyboardEvent, PointerEvent, RefObject } from 'react';
+import type { KeyboardEvent, PointerEvent, RefObject } from 'react';
+import { Code2, Network, ShieldCheck } from 'lucide-react';
+import land from './land.json';
 
 type SolarSystemProps = {
   focus: number;
+  paused: boolean;
   onFocusChange: (index: number) => void;
   scrollProgress: RefObject<number>;
 };
 
 const domains = [
-  { label: 'RÉSEAUX', name: 'Réseaux', color: '#82c4ff', phase: -0.5, radius: 0.73, inclination: -0.14 },
-  { label: 'CYBER', name: 'Cybersécurité', color: '#77d5fa', phase: 2.45, radius: 0.90, inclination: 0.24 },
-  { label: 'CODE', name: 'Développement', color: '#b7caff', phase: 4.12, radius: 1.08, inclination: -0.24 },
+  { title: 'Réseaux', icon: Network, color: '#78ceff' },
+  { title: 'Sécurité', icon: ShieldCheck, color: '#70efd2' },
+  { title: 'Code', icon: Code2, color: '#c2b3ff' },
 ];
 
-type Point3 = { x: number; y: number; z: number };
-type Projected = { x: number; y: number; depth: number; scale: number };
-type Label = { x: number; y: number; width: number; height: number };
+const radians = Math.PI / 180;
 const tau = Math.PI * 2;
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-
-function orbitPoint(radius: number, angle: number, inclination: number): Point3 {
-  const x = Math.cos(angle) * radius;
-  const plane = Math.sin(angle) * radius;
-  return { x, y: plane * Math.sin(inclination), z: plane * Math.cos(inclination) };
+const clampPitch = (pitch: number) => Math.min(1.3, Math.max(-1.3, pitch));
+function unit(lon: number, lat: number) {
+  const ring = Math.cos(lat * radians);
+  return [ring * Math.sin(lon * radians), -Math.sin(lat * radians), ring * Math.cos(lon * radians)];
 }
 
-/** Keep interactive labels clear of the star and of one another while still
- * tethering them visually to the real 3D orbital positions. */
-function placeLabels(points: Projected[], dimensions: { width: number; height: number }[], cx: number, cy: number, w: number, h: number, core: number): Label[] {
-  const labels = points.map((point, index) => {
-    const { width, height } = dimensions[index];
-    const angle = Math.atan2(point.y - cy, point.x - cx);
-    const minDistance = core + Math.hypot(width / 2, height / 2) + 10;
-    const distance = Math.max(minDistance, Math.hypot(point.x - cx, point.y - cy) + 12);
-    return { x: cx + Math.cos(angle) * distance, y: cy + Math.sin(angle) * distance, width, height };
+// Natural Earth land mask, sampled at build time. Keep trigonometry out of the paint loop.
+const dots = new Float32Array(land.length * 1.5);
+for (let i = 0; i < land.length; i += 2) dots.set(unit(land[i], land[i + 1]), i * 1.5);
+const cities = [
+  [6.1, 45.9],
+  [-73.6, 45.5],
+  [139.7, 35.7],
+  [103.8, 1.3],
+  [-46.6, -23.5],
+  [18.4, -33.9],
+  [-122, 37.7],
+  [55.2, 25.2],
+  [151, -33],
+  [0, 51.5],
+  [36, -1],
+  [-99, 19],
+].map(([x, y]) => unit(x, y));
+const routes = [
+  [0, 1],
+  [9, 4],
+  [0, 7],
+  [0, 5],
+  [1, 6],
+  [1, 11],
+  [7, 2],
+  [5, 4],
+  [7, 3],
+  [3, 8],
+  [6, 2],
+  [10, 7],
+  [11, 4],
+  [9, 10],
+].map(([a, b]) => {
+  const start = cities[a],
+    end = cities[b];
+  return Array.from({ length: 55 }, (_, step) => {
+    const t = step / 54;
+    const point = start.map((n, i) => n + (end[i] - n) * t);
+    const scale = (1 + Math.sin(t * Math.PI) * 0.21) / Math.hypot(...point);
+    return point.map((n) => n * scale);
   });
+});
 
-  const constrain = (label: Label) => {
-    label.x = clamp(label.x, label.width / 2 + 5, w - label.width / 2 - 5);
-    label.y = clamp(label.y, label.height / 2 + 5, h - label.height / 2 - 5);
-  };
-  const clearsCore = (label: Label) => Math.abs(label.x - cx) >= core + label.width / 2 + 6
-    || Math.abs(label.y - cy) >= core + label.height / 2 + 6;
-  const overlaps = (a: Label, b: Label) => Math.abs(a.x - b.x) < (a.width + b.width) / 2 + 8
-    && Math.abs(a.y - b.y) < (a.height + b.height) / 2 + 8;
-  const clearCore = (label: Label) => {
-    if (clearsCore(label)) return;
-    const dx = core + label.width / 2 + 6;
-    const dy = core + label.height / 2 + 6;
-    const options = [
-      { x: cx - dx, y: label.y }, { x: cx + dx, y: label.y },
-      { x: label.x, y: cy - dy }, { x: label.x, y: cy + dy },
-    ].map((candidate) => ({ ...label, ...candidate }));
-    options.forEach(constrain);
-    const valid = options.filter(clearsCore).sort((a, b) => Math.hypot(a.x - label.x, a.y - label.y) - Math.hypot(b.x - label.x, b.y - label.y));
-    if (valid[0]) { label.x = valid[0].x; label.y = valid[0].y; }
-  };
-
-  for (let iteration = 0; iteration < 8; iteration++) {
-    labels.forEach((label) => { constrain(label); clearCore(label); });
-    for (let a = 0; a < labels.length; a++) {
-      for (let b = a + 1; b < labels.length; b++) {
-        const first = labels[a], second = labels[b];
-        if (!overlaps(first, second)) continue;
-        const overlapX = (first.width + second.width) / 2 + 8 - Math.abs(first.x - second.x);
-        const overlapY = (first.height + second.height) / 2 + 9 - Math.abs(first.y - second.y);
-        if (overlapX < overlapY) {
-          const side = first.x <= second.x ? -1 : 1;
-          first.x += side * overlapX / 2; second.x -= side * overlapX / 2;
-        } else {
-          const side = first.y <= second.y ? -1 : 1;
-          first.y += side * overlapY / 2; second.y -= side * overlapY / 2;
-        }
-      }
-    }
-  }
-  labels.forEach((label) => { constrain(label); clearCore(label); });
-
-  // On narrow stages where geometry would cause too much overlap, use three
-  // fixed positions on the perimeter. The actual luminous satellites remain
-  // in motion, tethered to the labels.
-  if (w < 340 || labels.some((label, index) => !clearsCore(label) || labels.some((other, otherIndex) => otherIndex > index && overlaps(label, other)))) {
-    labels[0].x = labels[0].width / 2 + 7;
-    labels[0].y = labels[0].height / 2 + 6;
-    labels[1].x = w - labels[1].width / 2 - 7;
-    labels[1].y = labels[1].height / 2 + 6;
-    labels[2].x = cx;
-    labels[2].y = h - labels[2].height / 2 - 6;
-  }
-  return labels;
-}
-
-export function SolarSystem({ focus, onFocusChange, scrollProgress }: SolarSystemProps) {
-  const stageRef = useRef<HTMLDivElement>(null);
+export function SolarSystem({ focus, paused, onFocusChange, scrollProgress }: SolarSystemProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const coreRef = useRef<HTMLButtonElement>(null);
-  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const focusRef = useRef(focus);
-  const wakeRef = useRef<() => void>(() => {});
-  const camera = useRef({ yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0, dragging: false, lastX: 0, lastY: 0 });
-
-  useEffect(() => { focusRef.current = focus; wakeRef.current(); }, [focus]);
+  const target = useRef({ yaw: -0.12, pitch: 0.43, drag: false, x: 0, y: 0 });
+  const control = useRef({ focus, paused, wake: () => {} });
+  useEffect(() => {
+    Object.assign(control.current, { focus, paused });
+    control.current.wake();
+  }, [focus, paused]);
 
   useEffect(() => {
-    const stage = stageRef.current;
     const canvas = canvasRef.current;
-    const context = canvas?.getContext('2d');
-    if (!stage || !canvas || !context) return;
-
-    let width = 0, height = 0, frame = 0, lastFrame = 0, elapsed = 0;
-    let pixelRatio = 0;
-    let sceneProgress = 0;
-    let selectionSpread = 0;
-    const selectionWeights: number[] = domains.map((_, index) => index === focusRef.current ? 1 : 0);
-    let visible = true;
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let reduced = preference.matches;
-    let dimensions = domains.map(() => ({ width: 90, height: 46 }));
-    let coreRadius = 56;
-    let disposed = false;
-
-    const wake = () => {
-      if (!frame && !disposed && visible && !document.hidden) frame = requestAnimationFrame(render);
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const pref = matchMedia('(prefers-reduced-motion: reduce)');
+    let width = 0,
+      height = 0,
+      radius = 0,
+      frame = 0,
+      last = 0,
+      clock = 0;
+    let visible = true,
+      yaw = target.current.yaw,
+      pitch = target.current.pitch;
+    let ocean: CanvasGradient, halo: CanvasGradient;
+    let modalOpen = false;
+    const schedule = () => {
+      if (!frame && visible && !document.hidden && !modalOpen) frame = requestAnimationFrame(paint);
     };
-    wakeRef.current = wake;
-    const stop = () => { cancelAnimationFrame(frame); frame = 0; lastFrame = 0; };
-
+    control.current.wake = schedule;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = last = 0;
+    };
     const resize = () => {
-      width = stage.clientWidth;
-      height = stage.clientHeight;
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
-      const pixelWidth = Math.max(1, Math.round(width * ratio));
-      const pixelHeight = Math.max(1, Math.round(height * ratio));
-      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight || pixelRatio !== ratio) {
-        canvas.width = pixelWidth; canvas.height = pixelHeight; pixelRatio = ratio;
-        context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      }
-      dimensions = domains.map((_, index) => ({ width: cardRefs.current[index]?.offsetWidth || 90, height: cardRefs.current[index]?.offsetHeight || 46 }));
-      coreRadius = (coreRef.current?.offsetWidth || 112) / 2;
-      wake();
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      if (!width || !height) return;
+      const ratio = Math.min(devicePixelRatio, 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, canvas.width / 2, canvas.height / 2);
+      radius = Math.min(width * 0.29, height * 0.37);
+      ocean = ctx.createRadialGradient(-radius * 0.48, -radius * 0.68, 0, 0, 0, radius * 1.04);
+      ocean.addColorStop(0, '#285989');
+      ocean.addColorStop(0.7, '#102c51');
+      ocean.addColorStop(0.94, '#081832');
+      ocean.addColorStop(1, '#549ddd');
+      halo = ctx.createRadialGradient(0, 0, radius * 0.98, 0, 0, radius * 1.37);
+      halo.addColorStop(0, '#61bdff91');
+      halo.addColorStop(0.24, '#308dff38');
+      halo.addColorStop(1, '#308dff00');
+      schedule();
     };
-
-    const render = (now: number) => {
+    const paint = (time: number) => {
       frame = 0;
-      if (!visible || document.hidden || disposed || !width || !height) return;
-      if (!reduced && lastFrame && now - lastFrame < 31) { wake(); return; }
-      const dt = lastFrame ? Math.min(100, now - lastFrame) : 33;
-      lastFrame = now;
-      if (!reduced) elapsed += dt / 1000;
-      const pose = camera.current;
-      const ease = reduced ? 1 : 1 - Math.exp(-dt / 125);
-      const smooth = (current: number, target: number) => Math.abs(current - target) < 0.0007 ? target : current + (target - current) * ease;
-      pose.yaw = smooth(pose.yaw, pose.targetYaw);
-      pose.pitch = smooth(pose.pitch, pose.targetPitch);
-      const goal = reduced ? 0 : scrollProgress.current || 0;
-      sceneProgress = smooth(sceneProgress, goal);
-      selectionSpread = smooth(selectionSpread, focusRef.current - 1);
-      selectionWeights.forEach((weight, i) => { selectionWeights[i] = smooth(weight, i === focusRef.current ? 1 : 0); });
-
-      const cx = width / 2;
-      const cy = height * 0.5;
-      const radius = Math.min(width * 0.33, height * 0.36, 185) * (1 + sceneProgress * 0.12);
-      const yaw = -0.31 + sceneProgress * 2.25 + pose.yaw + selectionSpread * 0.12;
-      const pitch = -0.60 - Math.sin(sceneProgress * Math.PI) * 0.39 + pose.pitch;
-      const distance = 580;
-      const cosYaw = Math.cos(yaw), sinYaw = Math.sin(yaw), cosPitch = Math.cos(pitch), sinPitch = Math.sin(pitch);
-      const accent = domains[focusRef.current].color;
-      const project = (point: Point3): Projected => {
-        const x = point.x * cosYaw + point.z * sinYaw;
-        const z = -point.x * sinYaw + point.z * cosYaw;
-        const y = point.y * cosPitch - z * sinPitch;
-        const depth = point.y * sinPitch + z * cosPitch;
-        const scale = distance / (distance - depth);
-        return { x: cx + x * scale, y: cy + y * scale, depth, scale };
-      };
-      const orbitRadius = (index: number) => radius * domains[index].radius * (1 + 0.045 * selectionWeights[index]);
-      const phase = (index: number) => domains[index].phase + sceneProgress * 1.25;
-      const satellitePhase = (index: number) => phase(index) + elapsed * (0.30 + index * 0.06);
-      const points = domains.map((domain, i) => project(orbitPoint(orbitRadius(i), phase(i), domain.inclination)));
-      const labels = placeLabels(points, dimensions, cx, cy, width, height, coreRadius * (1 + sceneProgress * 0.09));
-
-      context.clearRect(0, 0, width, height);
-      const atmosphere = context.createRadialGradient(cx, cy, 5, cx, cy, radius * 2.05);
-      atmosphere.addColorStop(0, accent + '45');
-      atmosphere.addColorStop(0.35, accent + '17');
-      atmosphere.addColorStop(1, accent + '00');
-      context.fillStyle = atmosphere;
-      context.fillRect(0, 0, width, height);
-
-      // Deterministic dust field; depth changes with the scene, without timers or assets.
-      for (let i = 0; i < 26; i++) {
-        const angle = i * 2.399963;
-        const r = radius * (0.42 + ((i * 13) % 29) / 17);
-        const point = project({ x: Math.cos(angle) * r, y: Math.sin(i * 1.7) * radius * 0.44, z: Math.sin(angle) * r });
-        if (point.x < 0 || point.x > width || point.y < 0 || point.y > height) continue;
-        context.fillStyle = i % 5 === 0 ? accent + '75' : '#cce0ff30';
-        context.beginPath();
-        context.arc(point.x, point.y, i % 5 === 0 ? 1.3 : 0.75, 0, tau);
-        context.fill();
+      if (!visible || !width || !height || document.hidden) return;
+      const { paused, focus } = control.current;
+      const still = paused || pref.matches;
+      const dt = last ? Math.min(time - last, 60) : 16;
+      last = time;
+      const motion = target.current;
+      if (!still) {
+        clock += dt / 1000;
+        if (!motion.drag) motion.yaw += dt * 0.000061;
       }
-
-      // Each ring is drawn on both sides of the perspective plane. The bright
-      // satellite and its moving trail make the selected orbit easy to follow.
-      const segments = 48;
-      const ringPoints = domains.map((domain, index) => Array.from({length:segments+1}, (_, step) => project(orbitPoint(orbitRadius(index), step*tau/segments, domain.inclination))));
-      const drawRing = (index: number, front: boolean) => {
-        const domain = domains[index], selected = index === focusRef.current;
-        let drawing = false;
-        context.beginPath();
-        for (let step = 0; step < segments; step++) {
-          const a = ringPoints[index][step];
-          const b = ringPoints[index][step + 1];
-          if (((a.depth + b.depth) / 2 >= 0) !== front) { drawing = false; continue; }
-          if (!drawing) context.moveTo(a.x, a.y);
-          context.lineTo(b.x, b.y);
-          drawing = true;
-        }
-        context.lineWidth = selected ? 1.8 : 0.9;
-        context.strokeStyle = domain.color + (front ? (selected ? 'bf' : '67') : (selected ? '60' : '29'));
-        context.stroke();
-        if (selected) {
-          for (let i = 0; i < 16; i++) {
-            const a = project(orbitPoint(orbitRadius(index), satellitePhase(index) - i * 0.0735, domain.inclination));
-            const b = project(orbitPoint(orbitRadius(index), satellitePhase(index) - (i + 1) * 0.0735, domain.inclination));
-            if (((a.depth + b.depth) / 2 >= 0) !== front) continue;
-            context.beginPath();
-            context.moveTo(a.x, a.y); context.lineTo(b.x, b.y);
-            context.strokeStyle = domain.color;
-            context.globalAlpha = (1 - i / 16) * 0.76;
-            context.lineWidth = 3.2;
-            context.stroke();
-          }
-          context.globalAlpha = 1;
-          const satellite = project(orbitPoint(orbitRadius(index), satellitePhase(index), domain.inclination));
-          if ((satellite.depth >= 0) === front) {
-            const glow = context.createRadialGradient(satellite.x, satellite.y, 0, satellite.x, satellite.y, 16);
-            glow.addColorStop(0, '#f4fbff');
-            glow.addColorStop(0.20, domain.color + 'e5');
-            glow.addColorStop(1, domain.color + '00');
-            context.fillStyle = glow;
-            context.beginPath(); context.arc(satellite.x, satellite.y, 16, 0, tau); context.fill();
-          }
+      const ease = still ? 1 : 1 - Math.exp(-dt / (motion.drag ? 38 : 160));
+      yaw += (motion.yaw - yaw) * ease;
+      pitch += (motion.pitch - pitch) * ease;
+      const angle = yaw + (still ? 0 : scrollProgress.current * 0.85);
+      const c = Math.cos(angle),
+        s = Math.sin(angle),
+        cp = Math.cos(pitch),
+        sp = Math.sin(pitch);
+      const accent = domains[focus].color;
+      const r = radius;
+      ctx.clearRect(-width / 2 - 1, -height / 2 - 1, width + 2, height + 2);
+      ctx.fillStyle = halo;
+      ctx.fillRect(-width / 2, -height / 2, width, height);
+      ctx.fillStyle = '#badcff';
+      for (let i = 1; i < 110; i++) {
+        const x = (((i * 73) % 113) / 113 - 0.5) * width,
+          y = (((i * 43) % 127) / 127 - 0.5) * height;
+        ctx.globalAlpha = 0.38 + 0.25 * Math.sin(i + clock);
+        ctx.fillRect(x, y, i % 7 ? 1 : 2, i % 7 ? 1 : 2);
+      }
+      ctx.globalAlpha = 1;
+      const orbit = (front: boolean) => {
+        for (let i = 0; i < 3; i++) {
+          const start = front ? 0 : Math.PI;
+          const tilt = [0.34, -0.53, -0.13][i],
+            a = r * (1.32 + 0.13 * i),
+            b = r * (0.5 + 0.09 * i);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, a, b, tilt, start, start + Math.PI);
+          ctx.lineWidth = i === focus ? 1.4 : 0.85;
+          ctx.strokeStyle = domains[i].color + (i === focus ? 'b8' : '61');
+          ctx.stroke();
+          const phase = (clock * (0.45 + i * 0.08) + i * 2.15 + 0.45) % tau;
+          if (phase < Math.PI !== front) continue;
+          ctx.save();
+          ctx.rotate(tilt);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, a, b, 0, phase - 0.33, phase);
+          ctx.strokeStyle = domains[i].color;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          const x = a * Math.cos(phase),
+            y = b * Math.sin(phase);
+          ctx.fillStyle = domains[i].color + '32';
+          ctx.beginPath();
+          ctx.arc(x, y, 10, 0, tau);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(x, y, 3.2, 0, tau);
+          ctx.fill();
+          ctx.restore();
         }
       };
-      domains.forEach((_, i) => drawRing(i, false));
-      domains.forEach((_, i) => drawRing(i, true));
-
-      points.forEach((point, i) => {
-        const domain = domains[i], label = labels[i], selected = i === focusRef.current;
-        context.beginPath();
-        context.moveTo(point.x, point.y); context.lineTo(label.x, label.y);
-        context.strokeStyle = domain.color + (selected ? 'a0' : '45');
-        context.lineWidth = 1;
-        context.stroke();
-        const glow = context.createRadialGradient(point.x, point.y, 0, point.x, point.y, selected ? 18 : 10);
-        glow.addColorStop(0, '#f2fbff');
-        glow.addColorStop(0.23, domain.color + 'e5');
-        glow.addColorStop(1, domain.color + '00');
-        context.fillStyle = glow;
-        context.beginPath();
-        context.arc(point.x, point.y, selected ? 18 : 10, 0, tau);
-        context.fill();
-        context.fillStyle = '#e8f4ff';
-        context.beginPath();
-        context.arc(point.x, point.y, selected ? 3.4 : 2.4, 0, tau);
-        context.fill();
-
-        const card = cardRefs.current[i];
-        if (card) {
-          const transform = `translate3d(${label.x.toFixed(1)}px,${label.y.toFixed(1)}px,0) translate(-50%,-50%)`;
-          if (card.style.transform !== transform) card.style.transform = transform;
-          const index = selected ? '8' : '6';
-          if (card.style.zIndex !== index) card.style.zIndex = index;
+      orbit(false);
+      ctx.fillStyle = ocean;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, tau);
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      const side = Math.max(1.35, r * 0.013);
+      ctx.beginPath();
+      for (let i = 0; i < dots.length; i += 3) {
+        const z = dots[i + 2] * c - dots[i] * s;
+        if (z * cp - dots[i + 1] * sp < 0) continue;
+        const x = (dots[i] * c + dots[i + 2] * s) * r,
+          y = (dots[i + 1] * cp + z * sp) * r;
+        ctx.rect(x, y, side, side);
+      }
+      ctx.fill();
+      ctx.strokeStyle = '#d5efffa1';
+      ctx.lineWidth = 0.95;
+      routes.forEach((route, index) => {
+        const position = ((clock * 0.31 + index * 0.329) % 1) * 54;
+        let pen = false;
+        ctx.beginPath();
+        for (let i = 0; i < route.length; i++) {
+          const [u, v, w] = route[i],
+            z = w * c - u * s,
+            x = (u * c + w * s) * r,
+            y = (v * cp + z * sp) * r;
+          if (z * cp - v * sp < 0 && x * x + y * y < r * r) {
+            pen = false;
+            continue;
+          }
+          if (pen) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+          pen = true;
+          if (i === Math.floor(position)) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x - 1.6, y - 1.6, 3.2, 3.2);
+          }
         }
+        ctx.stroke();
       });
-      if (stage.dataset.ready !== 'true') stage.dataset.ready = 'true';
-      const scale = (1 + sceneProgress * 0.09).toFixed(3);
-      if (stage.style.getPropertyValue('--core-scale') !== scale) stage.style.setProperty('--core-scale', scale);
-      if (!reduced) wake();
+      for (const [u, v, w] of cities) {
+        const z = w * c - u * s;
+        if (z * cp - v * sp < 0) continue;
+        const x = (u * c + w * s) * r,
+          y = (v * cp + z * sp) * r;
+        ctx.fillStyle = '#baf5ff55';
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, tau);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(x, y, 2.7, 0, tau);
+        ctx.fill();
+      }
+      orbit(true);
+      if (!still) schedule();
     };
-
-    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
-    resizeObserver?.observe(stage);
-    window.addEventListener('resize', resize, { passive: true });
-    const visibilityObserver = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([entry]) => {
+    const modalObserver = new MutationObserver(changeModal);
+    function changeModal() {
+      modalOpen = !!document.querySelector('dialog[open]');
+      if (modalOpen) stop();
+      else schedule();
+    }
+    const root = canvas.closest('.portfolio-site');
+    if (root) modalObserver.observe(root, { childList: true });
+    changeModal();
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
+    const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      visible ? wake() : stop();
-    }, { threshold: 0 }) : null;
-    visibilityObserver?.observe(stage);
-    const onVisibility = () => { document.hidden ? stop() : wake(); };
-    const onPreference = () => { reduced = preference.matches; stop(); wake(); };
-    document.addEventListener('visibilitychange', onVisibility);
-    preference.addEventListener('change', onPreference);
+      visible ? schedule() : stop();
+    });
+    visibility.observe(canvas);
+    const change = () => {
+      stop();
+      schedule();
+    };
+    pref.addEventListener('change', change);
+    document.addEventListener('visibilitychange', change);
     resize();
     return () => {
-      disposed = true;
       stop();
-      resizeObserver?.disconnect();
-      visibilityObserver?.disconnect();
-      window.removeEventListener('resize', resize);
-      document.removeEventListener('visibilitychange', onVisibility);
-      preference.removeEventListener('change', onPreference);
-      wakeRef.current = () => {};
+      control.current.wake = () => {};
+      modalObserver.disconnect();
+      resizeObserver.disconnect();
+      visibility.disconnect();
+      pref.removeEventListener('change', change);
+      document.removeEventListener('visibilitychange', change);
     };
   }, [scrollProgress]);
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('button')) return;
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    const pose = camera.current;
-    pose.dragging = true;
-    pose.lastX = event.clientX; pose.lastY = event.clientY;
+  function down(event: PointerEvent<HTMLCanvasElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    Object.assign(target.current, { drag: true, x: event.clientX, y: event.clientY });
     event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function move(event: PointerEvent<HTMLCanvasElement>) {
+    const t = target.current;
+    if (!t.drag || !event.isPrimary) return;
+    t.yaw += (event.clientX - t.x) * 0.009;
+    t.pitch = clampPitch(t.pitch + (event.clientY - t.y) * 0.007);
+    t.x = event.clientX;
+    t.y = event.clientY;
+    control.current.wake();
+  }
+  const up = () => {
+    target.current.drag = false;
   };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const pose = camera.current;
-    if (!pose.dragging) return;
-    pose.targetYaw += (event.clientX - pose.lastX) * 0.0105;
-    pose.targetPitch = clamp(pose.targetPitch - (event.clientY - pose.lastY) * 0.006, -0.35, 0.15);
-    pose.lastX = event.clientX; pose.lastY = event.clientY;
-    wakeRef.current();
-  };
-  const onPointerUp = () => { camera.current.dragging = false; };
-
-  const rotate = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return;
-    const pose = camera.current;
-    if (event.key === 'ArrowLeft') pose.targetYaw -= 0.24;
-    else if (event.key === 'ArrowRight') pose.targetYaw += 0.24;
-    else if (event.key === 'ArrowUp') pose.targetPitch = clamp(pose.targetPitch - 0.15, -0.35, 0.15);
-    else if (event.key === 'ArrowDown') pose.targetPitch = clamp(pose.targetPitch + 0.15, -0.35, 0.15);
-    else if (event.key === 'Home') { pose.targetYaw = 0; pose.targetPitch = 0; }
-    else return;
+  function rotate(event: KeyboardEvent<HTMLCanvasElement>) {
+    const pose = target.current;
+    if (event.key === 'ArrowLeft') pose.yaw -= 0.24;
+    else if (event.key === 'ArrowRight') pose.yaw += 0.24;
+    else if (event.key === 'ArrowUp') pose.pitch = clampPitch(pose.pitch - 0.15);
+    else if (event.key === 'ArrowDown') pose.pitch = clampPitch(pose.pitch + 0.15);
+    else if (event.key === 'Home') {
+      pose.yaw = -0.12;
+      pose.pitch = 0.43;
+    } else return;
     event.preventDefault();
-    wakeRef.current();
-  };
-
+    control.current.wake();
+  }
   return (
-    <div className="solar-stage" ref={stageRef} role="group" tabIndex={0} aria-label="Système orbital interactif. Les flèches orientent la vue, Début réinitialise. Sélectionnez un domaine avec les boutons." onKeyDown={rotate}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onLostPointerCapture={onPointerUp}>
-      <canvas ref={canvasRef} aria-hidden="true" />
-      <button ref={coreRef} type="button" className="solar-signature" onClick={() => onFocusChange((focus + 1) % domains.length)} aria-label="Explorer le domaine suivant">
-        <span className="signature-script">Tom</span><span className="signature-surname">FRANZI</span>
-      </button>
-      {domains.map((domain, index) => (
-        <button type="button" key={domain.label} ref={(node) => { cardRefs.current[index] = node; }} className={'solar-card ' + (focus === index ? 'selected' : '')} style={{ '--planet-color': domain.color } as CSSProperties} aria-label={domain.name} aria-pressed={focus === index} onClick={() => onFocusChange(index)}>
-          <span className="solar-card-index">0{index + 1} / DOMAINE</span><strong>{domain.label}</strong>
+    <div className="solar-stage">
+      <canvas
+        ref={canvasRef}
+        tabIndex={0}
+        role="img"
+        aria-label="Globe interactif. Les flèches orientent la vue et la touche Début la réinitialise."
+        onKeyDown={rotate}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onLostPointerCapture={up}
+      />
+      {domains.map(({ title, icon: Icon }, i) => (
+        <button
+          key={title}
+          className="planet"
+          type="button"
+          aria-pressed={i === focus}
+          onClick={() => onFocusChange(i)}
+        >
+          <Icon size={16} aria-hidden="true" />
+          {title}
         </button>
       ))}
     </div>
