@@ -6,6 +6,7 @@ import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { toast } from 'sonner';
 import { validateContact, CONTACT_LIMITS } from './contactValidation';
+import { CONTACT_COOLDOWN_MS, CONTACT_RATE_KEY, remainingContactCooldown, readContactAttempt, recordContactAttempt } from './contactCooldown';
 import emailjs from '@emailjs/browser';
 
 const CV_REQUEST_MESSAGE = 'Bonjour Tom, je souhaiterais recevoir votre CV. Merci d’avance pour votre retour.';
@@ -17,6 +18,16 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
   
   const submitting = useRef(false);
   const lastAttempt = useRef(0);
+  const [remaining, setRemaining] = useState(() => remainingContactCooldown(readContactAttempt(), Date.now()));
+  useEffect(() => {
+    const refresh = () => setRemaining(remainingContactCooldown(Math.max(lastAttempt.current, readContactAttempt()), Date.now()));
+    refresh();
+    const timer = window.setInterval(refresh, 1000);
+    window.addEventListener('storage', refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener('storage', refresh); };
+  }, []);
+  const seconds = Math.ceil(remaining / 1000);
+  const countdown = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   const honeypot = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false); // État pour le chargement
   const [formData, setFormData] = useState({
@@ -47,8 +58,8 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
       toast.error(result.error);
       return;
     }
-    if (Date.now() - lastAttempt.current < 15000) {
-      toast.error('Veuillez patienter 15 secondes avant de réessayer.');
+    if (remainingContactCooldown(Math.max(lastAttempt.current, readContactAttempt()), Date.now()) > 0) {
+      toast.error('Veuillez patienter cinq minutes entre deux envois.');
       return;
     }
 
@@ -65,14 +76,18 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
     try {
       await emailjs.send(serviceID, templateID, result.data, {
         publicKey,
-        limitRate: { id: 'portfolio-contact', throttle: 15000 },
+        limitRate: { id: CONTACT_RATE_KEY, throttle: CONTACT_COOLDOWN_MS },
         blockHeadless: true,
       });
+      lastAttempt.current = Date.now();
+      recordContactAttempt(lastAttempt.current);
+      setRemaining(CONTACT_COOLDOWN_MS);
       toast.success('Message envoyé avec succès ! Je vous répondrai bientôt.');
       setFormData({ name: '', email: '', message: '' });
     } catch {
       toast.error("Une erreur est survenue. Veuillez réessayer dans quelques instants.");
     } finally {
+      setRemaining(remainingContactCooldown(Math.max(lastAttempt.current, readContactAttempt()), Date.now()));
       submitting.current = false;
       setLoading(false);
     }
@@ -212,7 +227,7 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                 />
               </div>
 
-              <Button type="submit" size="lg" className="w-full group btn-primary" disabled={loading}>
+              <Button type="submit" size="lg" className="w-full group btn-primary" disabled={loading || remaining > 0}>
                 {loading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -220,7 +235,7 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                   </>
                 ) : (
                   <>
-                    <span>{formData.message === CV_REQUEST_MESSAGE ? "Envoyer ma demande de CV" : "Envoyer le message"}</span>
+                    <span>{remaining > 0 ? `Réessayer dans ${countdown}` : formData.message === CV_REQUEST_MESSAGE ? "Envoyer ma demande de CV" : "Envoyer le message"}</span>
                     <motion.div
                       animate={{ x: [0, 5, 0] }}
                       transition={{ duration: 1.5, repeat: Infinity }}
@@ -230,6 +245,7 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                   </>
                 )}
               </Button>
+              {remaining > 0 && <p className="text-sm text-slate-600">Pour limiter les abus, un délai de cinq minutes est nécessaire entre deux envois.</p>}
             </form>
           </motion.div>
         </div>
