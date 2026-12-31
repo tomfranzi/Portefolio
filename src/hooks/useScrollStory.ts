@@ -32,7 +32,12 @@ export function useScrollStory({ root, orbitProgress, sectionIds, onSection, onC
     const reveals = Array.from(site.querySelectorAll<HTMLElement>('[data-reveal], [data-scroll-scene]'));
     const translations = new WeakMap<HTMLElement, number>();
     const lastViews = new WeakMap<HTMLElement, string>();
+    const journey = site.querySelector<HTMLElement>('.journey-section');
     const timeline = site.querySelector<HTMLElement>('.timeline');
+    const timelineEntries = Array.from(site.querySelectorAll<HTMLElement>('[data-timeline-entry]'));
+    const journeyYear = site.querySelector<HTMLElement>('[data-journey-year]');
+    const journeyIndex = site.querySelector<HTMLElement>('[data-journey-index]');
+    let previousTimelineEntry = -1;
     let raf = 0;
     let disposed = false;
 
@@ -66,6 +71,11 @@ export function useScrollStory({ root, orbitProgress, sectionIds, onSection, onC
       if (pageProgress > 0.995) section = sectionIds[sectionIds.length - 1] ?? section;
 
       const timelineRect = timeline?.getBoundingClientRect();
+      let timelineEntry = 0;
+      for (const [index, node] of timelineEntries.entries()) {
+        const rect = node.getBoundingClientRect();
+        if (rect.top - (translations.get(node) ?? 0) <= vh * 0.60) timelineEntry = index;
+      }
       const lineProgress = timelineRect ? clamp01((vh * 0.63 - timelineRect.top) / Math.max(1, timelineRect.height)) : 0;
 
       // Rects are captured before any writes. Translation is removed from the
@@ -85,6 +95,13 @@ export function useScrollStory({ root, orbitProgress, sectionIds, onSection, onC
       hero?.style.setProperty('--hero-progress', String(reduced ? 0 : heroProgress));
       orbitProgress.current = reduced ? 0 : heroProgress;
       timeline?.style.setProperty('--timeline-progress', String(reduced ? 1 : lineProgress));
+      journey?.style.setProperty('--timeline-progress', String(reduced ? 1 : lineProgress));
+      if (timelineEntry !== previousTimelineEntry) {
+        timelineEntries.forEach((element, index) => { element.dataset.current = String(index === timelineEntry); });
+        if (journeyYear && timelineEntries[timelineEntry]) journeyYear.textContent = timelineEntries[timelineEntry].dataset.year ?? '';
+        if (journeyIndex) journeyIndex.textContent = String(timelineEntry + 1).padStart(2, '0');
+        previousTimelineEntry = timelineEntry;
+      }
       for (const { element, t, amount, view } of views) {
         const nextReveal = (reduced ? 1 : t).toFixed(4);
         const nextY = amount.toFixed(2);

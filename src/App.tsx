@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, Asterisk, CheckCircle2, ChevronDown, Github, HardDrive, Linkedin, Mail, Menu, Network, Server, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Asterisk, Boxes, CheckCircle2, Code2, Database, Github, HardDrive, Linkedin, Mail, Menu, Network, Server, ShieldCheck, Workflow, X } from 'lucide-react';
 import { Contact } from './components/Contact';
 import { SolarSystem } from './components/SolarSystem';
 import { Toaster } from './components/ui/sonner';
 import { useScrollStory } from './hooks/useScrollStory';
 import './portfolio.css';
+import './scenes.css';
 
 const navigation = [
   { id: 'accueil', label: 'Accueil' },
@@ -48,10 +49,10 @@ const projects = [
 ];
 
 const expertise = [
-  { number: '01', title: 'Support & systèmes', description: 'Diagnostic, résolution d’incidents et accompagnement des utilisateurs.', tags: ['Windows Server', 'Active Directory', 'Microsoft 365', 'Citrix'] },
-  { number: '02', title: 'Réseaux & sécurité', description: 'Supervision, VPN, pare-feu et analyse des équipements réseau.', tags: ['Fortinet', 'Cisco', 'VPN', 'Supervision'] },
-  { number: '03', title: 'Infrastructure & cloud', description: 'Virtualisation, sauvegarde, infrastructure déclarative et automatisation de la configuration.', tags: ['VMware', 'Hyper-V', 'Veeam', 'Docker', 'Terraform', 'Ansible'] },
-  { number: '04', title: 'Développement', description: 'Création de projets web et automatisation de tâches techniques.', tags: ['React', 'TypeScript', 'Python', 'SQL'] },
+  { icon: Server, number: '01', title: 'Support & systèmes', description: 'Diagnostic, résolution d’incidents et accompagnement des utilisateurs.', tags: ['Windows Server', 'Active Directory', 'Microsoft 365', 'Citrix'] },
+  { icon: ShieldCheck, number: '02', title: 'Réseaux & sécurité', description: 'Supervision, VPN, pare-feu et analyse des équipements réseau.', tags: ['Fortinet', 'Cisco', 'VPN', 'Supervision'] },
+  { icon: Boxes, number: '03', title: 'Infrastructure & cloud', description: 'Virtualisation, sauvegarde, infrastructure déclarative et automatisation de la configuration.', tags: ['VMware', 'Hyper-V', 'Veeam', 'Docker', 'Terraform', 'Ansible'] },
+  { icon: Code2, number: '04', title: 'Développement', description: 'Création de projets web et automatisation de tâches techniques.', tags: ['React', 'TypeScript', 'Python', 'SQL'] },
 ];
 
 
@@ -61,54 +62,176 @@ const fieldExamples = [
   { icon: HardDrive, category: 'Systèmes', title: 'Extension d’un volume Windows', action: 'Après ajout de capacité sur l’hyperviseur, extension du volume depuis le serveur Windows virtualisé.', result: '10 Go supplémentaires disponibles sur le volume ; intervention clôturée.' },
 ];
 
+function SceneRail({ label, className = '' }: { label: string; className?: string }) {
+  return <div className={`scene-rail ${className}`} aria-hidden="true"><span>{label}</span><div className="scene-rail-track"><i /></div><Asterisk size={18} /></div>;
+}
+
+function DiagramRoute({ split = false }: { split?: boolean }) {
+  const route = split ? 'M50 0 V16 H25 V34 M50 16 H75 V34' : 'M25 0 V18 H50 V34 M75 0 V18 H50';
+  return (
+    <div className={`diagram-connector ${split ? 'diagram-split' : ''}`} aria-hidden="true">
+      <svg viewBox="0 0 100 34" preserveAspectRatio="none">
+        <path d={route} className="diagram-route" vectorEffect="non-scaling-stroke" />
+        <path d={route} className="diagram-route-active" pathLength="1" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
+  );
+}
+
 function QuickNotesCase() {
   return (
-    <article className="quicknotes-case" data-reveal>
-      <div className="quicknotes-copy">
-        <p className="feature-label"><span /> PROJET DE FORMATION · BACHELOR ASRC</p>
-        <h3>QuickNotes <span>IaC</span></h3>
-        <p>Déployer une application de prise de notes et reproduire son infrastructure sur deux environnements de laboratoire, avec des outils d’automatisation.</p>
-        <dl className="case-details">
-          <div><dt>Ma contribution</dt><dd>Définition des ressources locales avec Terraform, inventaires Ansible par environnement, configuration des services et vérification de leur disponibilité.</dd></div>
-          <div><dt>Résultats vérifiés</dt><dd>Environnements dev et test accessibles, contrôles HTTP de santé et smoke tests réussis.</dd></div>
-        </dl>
-        <div className="project-tags" aria-label="Technologies du projet">{['Terraform', 'Ansible', 'Docker', 'Flask', 'PostgreSQL'].map((tag) => <span key={tag}>{tag}</span>)}</div>
-        <p className="case-scope">Périmètre : environnement de formation local, pas une mise en production.</p>
+    <article className="quicknotes-case feature-scene" data-scroll-scene>
+      <div className="scene-horizon" aria-hidden="true"><i /><i /><i /></div>
+      <div className="quicknotes-inner section-shell">
+        <div className="quicknotes-copy" data-reveal>
+          <p className="feature-label"><span /> PROJET DE FORMATION · BACHELOR ASRC</p>
+          <h3>QuickNotes <span>IaC.</span></h3>
+          <p className="feature-lead">Une infrastructure, deux environnements.</p>
+          <p>Déployer une application de prise de notes et reproduire son infrastructure sur deux environnements de laboratoire, avec des outils d’automatisation.</p>
+          <dl className="case-details">
+            <div><dt>Ma contribution</dt><dd>Définition des ressources locales avec Terraform, inventaires Ansible par environnement, configuration des services et vérification de leur disponibilité.</dd></div>
+            <div><dt>Résultats vérifiés</dt><dd>Environnements dev et test accessibles, contrôles HTTP de santé et smoke tests réussis.</dd></div>
+          </dl>
+          <div className="project-tags" aria-label="Technologies du projet">{['Terraform', 'Ansible', 'Docker', 'Flask', 'PostgreSQL'].map((tag) => <span key={tag}>{tag}</span>)}</div>
+          <p className="case-scope">Périmètre : environnement de formation local, pas une mise en production.</p>
+        </div>
+        <figure className="quicknotes-diagram" data-scroll-scene>
+          <div className="diagram-caption"><span>ARCHITECTURE SIMPLIFIÉE</span><span>LAB LOCAL</span></div>
+          <div className="diagram-phase">01 / DÉFINIR ET CONFIGURER</div>
+          <div className="diagram-tools">
+            <div><Workflow size={25} aria-hidden="true" /><strong>Terraform</strong><small>Ressources</small></div>
+            <div><Server size={25} aria-hidden="true" /><strong>Ansible</strong><small>Configuration</small></div>
+          </div>
+          <DiagramRoute />
+          <div className="diagram-phase">02 / DÉPLOYER</div>
+          <div className="diagram-platform"><Boxes size={25} aria-hidden="true" /><strong>Docker</strong><small>Réseaux, volumes et conteneurs</small></div>
+          <DiagramRoute split />
+          <div className="diagram-phase">03 / VÉRIFIER</div>
+          <div className="diagram-environments">
+            {['DEV', 'TEST'].map((env) => <div className="diagram-environment" key={env}><Database size={22} aria-hidden="true" /><strong>{env}</strong><small>Application · PostgreSQL</small><span><CheckCircle2 size={13} aria-hidden="true" /> HTTP 200</span></div>)}
+          </div>
+          <figcaption>Deux environnements de test, une démarche reproductible.</figcaption>
+        </figure>
       </div>
-      <figure className="quicknotes-diagram" data-scroll-scene>
-        <div className="diagram-caption"><span>ARCHITECTURE SIMPLIFIÉE</span><span>LAB LOCAL</span></div>
-        <div className="diagram-tools">
-          <div><strong>Terraform</strong><small>Ressources</small></div>
-          <div><strong>Ansible</strong><small>Configuration</small></div>
-        </div>
-        <div className="diagram-connector" aria-hidden="true">↓</div>
-        <div className="diagram-platform"><strong>Docker</strong><small>Réseaux, volumes et conteneurs</small></div>
-        <div className="diagram-connector" aria-hidden="true">↓</div>
-        <div className="diagram-environments">
-          {['DEV', 'TEST'].map((env) => <div className="diagram-environment" key={env}><strong>{env}</strong><small>Application · PostgreSQL</small><span><CheckCircle2 size={13} aria-hidden="true" /> HTTP 200</span></div>)}
-        </div>
-        <figcaption>Deux environnements de test, une démarche reproductible.</figcaption>
-      </figure>
+      <div className="section-shell"><SceneRail label="01 / INFRASTRUCTURE" /></div>
     </article>
+  );
+}
+
+function ProjectPanel({ project }: { project: typeof projects[number] }) {
+  return (
+    <article className={`project-card project-panel project-panel-${project.year}`} data-scroll-scene>
+      <div className="project-panel-inner section-shell">
+        <div className="project-visual">
+          <span className="project-big-number" aria-hidden="true">{project.year}</span>
+          <div className="project-visual-frame">
+            <div className="project-frame-top"><span><i /><i /><i /></span><span>{project.type.toUpperCase()} / PROJET {project.year}</span></div>
+            <div className={`project-image ${project.image ? '' : 'project-image-heimdall'}`}>
+              {project.image ? <img src={project.image} alt={project.alt} loading="lazy" decoding="async" /> : <div className="heimdall-art" role="img" aria-label="Illustration abstraite d’une onde audio analysée par Heimdall AI"><span>HEIMDALL<span className="art-accent"> AI</span></span><div className="sound-wave"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><small>INTELLIGENT AUDIO MONITORING</small></div>}
+            </div>
+            <div className="project-frame-bottom"><span>RÉALISATION / {project.year}</span><Asterisk size={17} aria-hidden="true" /></div>
+          </div>
+          <span className="project-type">{project.type}</span>
+        </div>
+        <div className="project-body" data-reveal>
+          <span className="project-index">PROJET / {project.year}</span>
+          <h3>{project.title}</h3>
+          <p>{project.description}</p>
+          <div className="project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+          <div className="project-links">{'demo' in project && project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer">Voir le projet <ArrowUpRight size={17} aria-hidden="true" /></a>}<a href={project.source} target="_blank" rel="noopener noreferrer">Code source <ArrowUpRight size={17} aria-hidden="true" /></a></div>
+        </div>
+      </div>
+      <div className="section-shell"><SceneRail label={`PROJET / ${project.year}`} /></div>
+    </article>
+  );
+}
+
+function ExpertiseScene() {
+  return (
+    <div className="expertise-stage" data-scroll-scene>
+      <div className="expertise-stage-inner section-shell">
+        <div className="section-heading" data-reveal>
+          <div><p className="section-kicker">02 / COMPÉTENCES</p><h2>Une curiosité <em>sans frontières.</em></h2></div>
+          <p>Du poste utilisateur à l’infrastructure, j’apprends chaque jour sur le terrain et dans mes projets.</p>
+        </div>
+        <div className="expertise-network">
+          <svg className="expertise-connections" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+            <g className="expertise-connection-base"><path d="M420 120 C480 120 460 250 500 250 S520 380 580 380" /><path d="M580 120 C520 120 540 250 500 250 S480 380 420 380" /></g>
+            <g className="expertise-connection-active"><path d="M420 120 C480 120 460 250 500 250 S520 380 580 380" pathLength="1" /><path d="M580 120 C520 120 540 250 500 250 S480 380 420 380" pathLength="1" /></g>
+          </svg>
+          <div className="expertise-hub" aria-hidden="true"><div className="expertise-hub-ring" /><div className="expertise-hub-core"><Network size={31} /><span>IT</span></div></div>
+          <div className="expertise-grid">
+            {expertise.map(({ icon: Icon, ...area }, index) => <article className="expertise-card" data-reveal data-stagger={index % 2} key={area.title}>
+              <div className="expertise-card-top"><span className="expertise-number">{area.number} / 04</span><Icon size={28} aria-hidden="true" /></div>
+              <h3>{area.title}</h3><p>{area.description}</p><div className="expertise-tags">{area.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+            </article>)}
+          </div>
+        </div>
+        <SceneRail label="ÉCOSYSTÈME / 04 DOMAINES" />
+      </div>
+    </div>
   );
 }
 
 function FieldExamples() {
   return (
-    <div className="field-examples">
-      <div className="field-heading" data-reveal>
-        <div><p className="section-kicker">EN ALTERNANCE</p><h3>Sur le terrain.</h3></div>
-        <p>Exemples d’interventions en support et supervision, anonymisés pour préserver la confidentialité des clients.</p>
+    <div className="field-examples" data-scroll-scene>
+      <div className="field-scene-inner section-shell">
+        <div className="field-heading" data-reveal>
+          <div><p className="section-kicker">EN ALTERNANCE</p><h3>Sur<br />{' '}le terrain<span>.</span></h3></div>
+          <p>Exemples d’interventions en support et supervision, anonymisés pour préserver la confidentialité des clients.</p>
+          <div className="field-meter" aria-hidden="true"><span>03</span> <span>INTERVENTIONS<br />CONCRÈTES</span></div>
+        </div>
+        <div className="field-grid">
+          {fieldExamples.map(({ icon: Icon, category, title, action, result }, index) => <article className="field-card" key={title} data-scroll-scene data-reveal>
+            <div className="field-card-top"><div className="field-category"><Icon size={20} aria-hidden="true" /> {category}</div><span className="field-index">0{index + 1}</span></div>
+            <h4>{title}</h4>
+            <p>{action}</p>
+            <div className="field-result"><span>RÉSULTAT / SUIVI</span><p>{result}</p></div>
+          </article>)}
+        </div>
       </div>
-      <div className="field-grid">
-        {fieldExamples.map(({ icon: Icon, category, title, action, result }, index) => <article className="field-card" key={title} data-reveal data-stagger={index}>
-          <div className="field-category"><Icon size={20} aria-hidden="true" /> {category}</div>
-          <h4>{title}</h4>
-          <p>{action}</p>
-          <div className="field-result"><span>RÉSULTAT / SUIVI</span><p>{result}</p></div>
-        </article>)}
-      </div>
+      <div className="section-shell scene-outro"><SceneRail label="EXEMPLES / TERRAIN" /><a className="chapter-forward" href="#parcours">Découvrir mon parcours <ArrowDown size={18} aria-hidden="true" /></a></div>
     </div>
+  );
+}
+
+const journey = [
+  { year: '2026', label: 'DEPUIS AOÛT 2026 · ALTERNANCE', title: 'Technicien informatique', place: 'ACCESS GROUP · Annecy', detail: 'Support informatique à distance, échanges avec les clients et supervision des infrastructures de plusieurs organisations.' },
+  { year: '2026', label: '2026 — 2027 · FORMATION', title: 'Bachelor ASRC', place: 'Saint-Michel Annecy', detail: 'Administration des systèmes, réseaux et cybersécurité.' },
+  { year: '2024', label: '2024 — 2026 · FORMATION', title: 'BTS CIEL', place: 'Saint-Michel Annecy', detail: 'Cybersécurité, informatique, réseaux et électronique.' },
+  { year: '2025', label: 'MAI — AOÛT 2025 · STAGE', title: 'Stagiaire en informatique', place: 'TERACTEM · Annecy', detail: 'Première expérience de terrain en support, maintenance et gestion de parc informatique.' },
+  { year: '2023', label: '2023 — 2024 · CANADA', title: 'Urbanisme et management d’équipe', place: 'Université de Montréal · Pizzeria Bros', detail: 'Une année d’études à Montréal et neuf mois comme chef d’équipe en restauration : coordination de 3 à 4 personnes, autonomie et adaptation à une autre culture.' },
+];
+
+function JourneyScene({ onCvRequest }: { onCvRequest: () => void }) {
+  return (
+    <section id="parcours" className="journey-section" data-scroll-scene>
+      <div className="scene-horizon journey-horizon" aria-hidden="true"><i /><i /><i /></div>
+      <div className="section-shell journey-layout">
+        <div className="journey-intro">
+          <p className="section-kicker">03 / PARCOURS</p>
+          <h2>Apprendre.<br />{' '}<em>Faire.</em><br />{' '}Avancer.</h2>
+          <p>Mon alternance et mes projets me permettent de progresser chaque jour dans les réseaux, l’infrastructure et la cybersécurité.</p>
+          <div className="journey-display" aria-hidden="true"><span>TRAJECTOIRE / <span data-journey-index>01</span> — 05</span><strong data-journey-year>2026</strong><div><i /></div></div>
+          <a className="action action-blue" href="https://www.linkedin.com/in/tom-franzi/" target="_blank" rel="noopener noreferrer">Voir mon profil LinkedIn <ArrowUpRight size={18} aria-hidden="true" /></a>
+          <a className="journey-cv-link" href="#contact" onClick={onCvRequest}>Demander mon CV <Mail size={16} aria-hidden="true" /></a>
+        </div>
+        <div className="timeline">
+          {journey.map((entry, index) => <article data-reveal data-timeline-entry={index} data-year={entry.year} data-current={index === 0} key={entry.title}>
+            <span className="timeline-dot" /><div className="timeline-entry">
+              <div className="timeline-entry-top"><span className="timeline-label">{entry.label}</span><span className="timeline-entry-index">0{index + 1}</span></div>
+              <h3>{entry.title}</h3><p className="timeline-place">{entry.place}</p><p>{entry.detail}</p>
+            </div>
+          </article>)}
+          <div className="other-experience" data-reveal><span>AUTRES EXPÉRIENCES</span><p>Employé polyvalent chez McDonald’s à Annecy (2024–2025) et vendeur chez PAUL à Pringy (été 2024).</p></div>
+        </div>
+      </div>
+      <div className="section-shell">
+        <div className="journey-note" data-reveal><span>AU-DELÀ DE L’INFORMATIQUE</span><h3>Explorer, sous l’eau et ailleurs.</h3><p>Neuf mois de vie et de travail à Montréal m’ont apporté autonomie et sens des responsabilités. Passionné de plongée, je suis titulaire du Niveau 3 CMAS, membre du CSA d’Annecy et en formation pour devenir instructeur.</p></div>
+        <div className="scene-outro"><SceneRail label="TRAJECTOIRE / PARCOURS" /><a className="chapter-forward" href="#contact">Parlons ensemble <ArrowDown size={18} aria-hidden="true" /></a></div>
+      </div>
+    </section>
   );
 }
 
@@ -189,18 +312,26 @@ export default function App() {
 
         <section className="intro-strip" data-scroll-scene aria-label="Domaines d’intérêt"><div className="section-shell strip-inner"><span>SUPPORT IT</span><Asterisk className="strip-star" aria-hidden="true" /><span>RÉSEAUX</span><Asterisk className="strip-star" aria-hidden="true" /><span>CYBERSÉCURITÉ</span><Asterisk className="strip-star" aria-hidden="true" /><span>DÉVELOPPEMENT</span></div></section>
 
-        <section id="projets" className="projects-section section-pad"><div className="section-shell">
-          <div className="section-heading" data-reveal><div><p className="section-kicker">01 / PROJETS</p><h2>Des idées <em>en action.</em></h2></div><p>De l’infrastructure automatisée au développement, découvrez mes projets et leurs résultats.</p></div>
-          <div className="filter-row" data-reveal role="group" aria-label="Filtrer les projets">{['Tous', 'Infrastructure', 'Web', 'IoT', 'IA'].map((item) => <button type="button" key={item} onClick={() => setFilter(item)} aria-pressed={filter === item} className={filter === item ? 'selected' : ''}>{item}</button>)}</div>
-          <div aria-live="polite">{(filter === 'Tous' || filter === 'Infrastructure') && <QuickNotesCase />}{filteredProjects.length > 0 && <div className="project-grid">{filteredProjects.map((project) => <article className="project-card" key={project.title} data-reveal data-stagger={filteredProjects.indexOf(project) % 2}><div className={`project-image ${project.image ? '' : 'project-image-heimdall'}`}>{project.image ? <img src={project.image} alt={project.alt} loading="lazy" decoding="async" /> : <div className="heimdall-art" role="img" aria-label="Illustration abstraite d’une onde audio analysée par Heimdall AI"><span>HEIMDALL<span className="art-accent"> AI</span></span><div className="sound-wave"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><small>INTELLIGENT AUDIO MONITORING</small></div>}<span className="project-type">{project.type}</span></div><div className="project-body"><span className="project-index">PROJET / {project.year}</span><h3>{project.title}</h3><p>{project.description}</p><div className="project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div><div className="project-links">{'demo' in project && project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer">Voir le projet <ArrowUpRight size={17} aria-hidden="true" /></a>}<a href={project.source} target="_blank" rel="noopener noreferrer">Code source <ArrowUpRight size={17} aria-hidden="true" /></a></div></div></article>)}</div>}</div>
-          <a className="more-link" href="https://github.com/tomfranzi" target="_blank" rel="noopener noreferrer">Explorer mon GitHub <ArrowUpRight size={18} aria-hidden="true" /></a>
-        </div></section>
+        <section id="projets" className="projects-section">
+          <div className="section-shell project-intro">
+            <div className="section-heading" data-reveal><div><p className="section-kicker">01 / PROJETS</p><h2>Des idées <em>en action.</em></h2></div><p>De l’infrastructure automatisée au développement, découvrez mes projets et leurs résultats.</p></div>
+            <div className="filter-row" data-reveal role="group" aria-label="Filtrer les projets">{['Tous', 'Infrastructure', 'Web', 'IoT', 'IA'].map((item) => <button type="button" key={item} onClick={() => setFilter(item)} aria-pressed={filter === item} className={filter === item ? 'selected' : ''}>{item}</button>)}</div>
+          </div>
+          <p className="sr-only" role="status">{filteredProjects.length + (filter === 'Tous' || filter === 'Infrastructure' ? 1 : 0)} projet(s) affiché(s).</p>
+          <div>
+            {(filter === 'Tous' || filter === 'Infrastructure') && <QuickNotesCase />}
+            {filteredProjects.length > 0 && <div className="project-grid">{filteredProjects.map((project) => <ProjectPanel project={project} key={project.title} />)}</div>}
+          </div>
+          <div className="section-shell project-outro" data-reveal><a className="more-link" href="https://github.com/tomfranzi" target="_blank" rel="noopener noreferrer">Explorer mon GitHub <ArrowUpRight size={18} aria-hidden="true" /></a><a className="chapter-forward" href="#expertise">Découvrir mes compétences <ArrowDown size={18} aria-hidden="true" /></a></div>
+        </section>
 
-        <section id="expertise" className="expertise-section section-pad"><div className="section-shell"><div className="section-heading" data-reveal><div><p className="section-kicker">02 / COMPÉTENCES</p><h2>Une curiosité <em>sans frontières.</em></h2></div><p>Du poste utilisateur à l’infrastructure, j’apprends chaque jour sur le terrain et dans mes projets.</p></div><div className="expertise-grid">{expertise.map((area, index) => <article className="expertise-card" data-reveal data-stagger={index % 4} key={area.title}><span className="expertise-number">{area.number} / 04</span><h3>{area.title}</h3><p>{area.description}</p><div className="expertise-tags">{area.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></article>)}</div><FieldExamples /></div></section>
+        <section id="expertise" className="expertise-section">
+          <ExpertiseScene />
+          <FieldExamples />
+        </section>
 
-        <section id="parcours" className="journey-section section-pad"><div className="section-shell journey-layout"><div className="journey-intro" data-reveal><p className="section-kicker">03 / PARCOURS</p><h2>Apprendre.<br /><em>Faire.</em><br />Avancer.</h2><p>Mon alternance et mes projets me permettent de progresser chaque jour dans les réseaux, l’infrastructure et la cybersécurité.</p><a className="action action-dark" href="https://www.linkedin.com/in/tom-franzi/" target="_blank" rel="noopener noreferrer">Voir mon profil LinkedIn <ArrowUpRight size={18} aria-hidden="true" /></a><a className="journey-cv-link" href="#contact" onClick={() => setCvRequestCount((count) => count + 1)}>Demander mon CV <Mail size={16} aria-hidden="true" /></a><div className="journey-note"><span>AU-DELÀ DE L’INFORMATIQUE</span><h3>Explorer, sous l’eau et ailleurs.</h3><p>Neuf mois de vie et de travail à Montréal m’ont apporté autonomie et sens des responsabilités. Passionné de plongée, je suis titulaire du Niveau 3 CMAS, membre du CSA d’Annecy et en formation pour devenir instructeur.</p></div></div><div className="timeline"><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">DEPUIS AOÛT 2026 · ALTERNANCE</span><h3>Technicien informatique</h3><p className="timeline-place">ACCESS GROUP · Annecy</p><p>Support informatique à distance, échanges avec les clients et supervision des infrastructures de plusieurs organisations.</p></div></article><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">2026 — 2027 · FORMATION</span><h3>Bachelor ASRC</h3><p className="timeline-place">Saint-Michel Annecy</p><p>Administration des systèmes, réseaux et cybersécurité.</p></div></article><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">2024 — 2026 · FORMATION</span><h3>BTS CIEL</h3><p className="timeline-place">Saint-Michel Annecy</p><p>Cybersécurité, informatique, réseaux et électronique.</p></div></article><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">MAI — AOÛT 2025 · STAGE</span><h3>Stagiaire en informatique</h3><p className="timeline-place">TERACTEM · Annecy</p><p>Première expérience de terrain en support, maintenance et gestion de parc informatique.</p></div></article><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">2023 — 2024 · CANADA</span><h3>Urbanisme et management d’équipe</h3><p className="timeline-place">Université de Montréal · Pizzeria Bros</p><p>Une année d’études à Montréal et neuf mois comme chef d’équipe en restauration : coordination de 3 à 4 personnes, autonomie et adaptation à une autre culture.</p></div></article><div className="other-experience" data-reveal><span>AUTRES EXPÉRIENCES</span><p>Employé polyvalent chez McDonald’s à Annecy (2024–2025) et vendeur chez PAUL à Pringy (été 2024).</p></div></div></div></section>
+        <JourneyScene onCvRequest={() => setCvRequestCount((count) => count + 1)} />
 
-        <div className="contact-heading section-shell" data-reveal><span className="section-kicker">04 / CONTACT</span><span>Une idée, une opportunité ou simplement envie d’échanger ? <ChevronDown size={18} aria-hidden="true" /></span></div>
         <Contact cvRequestCount={cvRequestCount} />
       </main>
       <Toaster />

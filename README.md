@@ -4,7 +4,7 @@
 
 [Consulter le portfolio](https://www.tomfranzi.com/) · [LinkedIn](https://www.linkedin.com/in/tom-franzi/)
 
-Portfolio personnel conçu pour présenter mon parcours en Bachelor ASRC, mes compétences et mes projets, dont une étude de cas Infrastructure as Code et des exemples d’interventions anonymisés. L'interface privilégie une navigation claire, une narration cinématique au défilement et une expérience adaptée aux ordinateurs comme aux téléphones.
+Portfolio personnel conçu pour présenter mon parcours en Bachelor ASRC, mes compétences et mes projets, dont une étude de cas Infrastructure as Code et des exemples d’interventions anonymisés. L'interface privilégie une navigation claire, des scènes pleine largeur et une narration cinématique au défilement et une expérience adaptée aux ordinateurs comme aux téléphones.
 
 ## Technologies
 
@@ -38,6 +38,7 @@ src/
   components/    Composants et formulaire de contact
   hooks/         Progression du défilement et animations
   portfolio.css   Identité visuelle et responsive
+  scenes.css      Scènes immersives des projets, compétences et parcours
   styles/         Styles globaux
 public/           Ressources statiques
 vercel.json       Configuration de déploiement
