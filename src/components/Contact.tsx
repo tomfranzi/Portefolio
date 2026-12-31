@@ -98,7 +98,7 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                 whileHover={{ x: 10 }}
                 className="flex items-center gap-4 p-4 bg-white/50 border border-white/60 rounded-xl cursor-pointer hover:bg-white/80 transition-colors shadow-sm"
               >
-                <div className="p-3 bg-blue-50 text-blue-600 rounded-lg">
+                <div className="p-3 contact-icon rounded-lg">
                   <Mail size={24} />
                 </div>
                 <div>
@@ -112,7 +112,7 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                 whileHover={{ x: 10 }}
                 className="flex items-center gap-4 p-4 bg-white/50 border border-white/60 rounded-xl cursor-pointer hover:bg-white/80 transition-colors shadow-sm"
               >
-                <div className="p-3 bg-green-50 text-green-600 rounded-lg">
+                <div className="p-3 contact-icon rounded-lg">
                   <Phone size={24} />
                 </div>
                 <div>
@@ -125,7 +125,7 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                 whileHover={{ x: 10 }}
                 className="flex items-center gap-4 p-4 bg-white/50 border border-white/60 rounded-xl shadow-sm"
               >
-                <div className="p-3 bg-purple-50 text-purple-600 rounded-lg">
+                <div className="p-3 contact-icon rounded-lg">
                   <MapPin size={24} />
                 </div>
                 <div>

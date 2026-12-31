@@ -6,8 +6,8 @@ type SolarSystemProps = {
 };
 
 const domains = [
-  { label: 'RÉSEAUX', name: 'Réseaux', color: '#c6f277', period: 240, phase: -0.55, radius: 0.65, inclination: -0.12 },
-  { label: 'CYBER', name: 'Cybersécurité', color: '#92e4ce', period: 310, phase: 2.52, radius: 0.84, inclination: 0.18 },
+  { label: 'RÉSEAUX', name: 'Réseaux', color: '#82c4ff', period: 240, phase: -0.55, radius: 0.65, inclination: -0.12 },
+  { label: 'CYBER', name: 'Cybersécurité', color: '#77d5fa', period: 310, phase: 2.52, radius: 0.84, inclination: 0.18 },
   { label: 'CODE', name: 'Développement', color: '#b7caff', period: 390, phase: 3.82, radius: 1.02, inclination: -0.2 },
 ];
 
@@ -87,9 +87,9 @@ export function SolarSystem({ focus, onFocusChange }: SolarSystemProps) {
         camera.needsPaint = false;
         context.clearRect(0, 0, width, height);
         const atmosphere = context.createRadialGradient(cx, cy, 10, cx, cy, radius * 1.65);
-        atmosphere.addColorStop(0, '#c6f27732');
-        atmosphere.addColorStop(0.42, '#8bc55b0f');
-        atmosphere.addColorStop(1, '#8bc55b00');
+        atmosphere.addColorStop(0, '#82c4ff32');
+        atmosphere.addColorStop(0.42, '#62a7f20f');
+        atmosphere.addColorStop(1, '#62a7f200');
         context.fillStyle = atmosphere;
         context.fillRect(0, 0, width, height);
 
