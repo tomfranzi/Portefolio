@@ -4,7 +4,7 @@
 
 [Consulter le portfolio](https://www.tomfranzi.com/) · [LinkedIn](https://www.linkedin.com/in/tom-franzi/)
 
-Portfolio personnel conçu pour présenter mon parcours, mes compétences et mes projets. L'interface privilégie une navigation claire, des animations légères et une expérience adaptée aux ordinateurs comme aux téléphones.
+Portfolio personnel conçu pour présenter mon parcours en Bachelor ASRC, mes compétences et mes projets, dont une étude de cas Infrastructure as Code et des exemples d’interventions anonymisés. L'interface privilégie une navigation claire, des animations légères et une expérience adaptée aux ordinateurs comme aux téléphones.
 
 ## Technologies
 
