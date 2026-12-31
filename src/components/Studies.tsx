@@ -126,7 +126,15 @@ function Detail({
           </a>
         )}
         <div className="study-tools">
-          <button type="button" className="action" onClick={() => ask(study.title)}>
+          <button
+            type="button"
+            className="action"
+            onClick={() => {
+              // Restore focus and release the document scroll lock before navigating.
+              dialog.current?.close();
+              ask(study.title);
+            }}
+          >
             <MessageCircle size={18} />
             Me poser une question
           </button>
@@ -200,7 +208,9 @@ export function StudyViewer({ onQuestion }: { onQuestion: (title: string) => voi
       ask={(title) => {
         opener.current = null;
         onQuestion(title);
-        location.replace('#contact');
+        requestAnimationFrame(() => {
+          location.replace('#contact');
+        });
       }}
     />
   );

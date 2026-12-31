@@ -120,3 +120,22 @@ test('envoi simulé du formulaire compilé, sans appel externe', async ({ page }
   await expect(page.locator('#message')).toHaveValue('');
   await expect(page.locator('#contact button[type=submit]')).toBeDisabled();
 });
+
+test('le défilement animé atteint le formulaire depuis une fiche filtrée', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('button', { name: 'Infrastructure', exact: true }).click();
+  await page.locator('.study-card a').first().click();
+  await page.getByText('Me poser une question').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('#message')).toHaveValue(/QuickNotes/);
+  await expect(page.locator('#name')).toBeInViewport();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const header = document.querySelector('header')!.getBoundingClientRect();
+        const contact = document.querySelector('#contact')!.getBoundingClientRect();
+        return Math.abs(header.bottom - contact.top);
+      }),
+    )
+    .toBeLessThan(3);
+});
