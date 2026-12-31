@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, Asterisk, Boxes, CheckCircle2, Code2, Database, Github, HardDrive, Linkedin, Mail, Menu, Network, Server, ShieldCheck, Workflow, X } from 'lucide-react';
 import { Contact } from './components/Contact';
 import { SolarSystem } from './components/SolarSystem';
@@ -241,6 +241,13 @@ const focusAreas = [
   { label: 'Développement', headline: 'Construire l’utile.', detail: 'Transformer une idée en outil concret, clair et agréable à utiliser.', chapter: 'Automatiser l’avenir.', copy: 'Concevoir, déployer et automatiser des outils utiles. Faire de chaque projet un terrain d’expérimentation concret.', tags: ['Code', 'Infrastructure as Code', 'Automatisation'], color: '#b7caff' },
 ];
 
+const StableQuickNotesCase = memo(QuickNotesCase);
+const StableProjectPanel = memo(ProjectPanel);
+const StableExpertiseScene = memo(ExpertiseScene);
+const StableFieldExamples = memo(FieldExamples);
+const StableJourneyScene = memo(JourneyScene);
+const StableContact = memo(Contact);
+
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState('accueil');
@@ -248,6 +255,7 @@ export default function App() {
   const [focus, setFocus] = useState(0);
   const [cvRequestCount, setCvRequestCount] = useState(0);
   const [backVisible, setBackVisible] = useState(false);
+  const requestCv = useCallback(() => setCvRequestCount(count => count + 1), []);
   const siteRef = useRef<HTMLDivElement>(null);
   const orbitProgress = useRef(0);
   useScrollStory({ root: siteRef, orbitProgress, sectionIds, onSection: setActive, onChapter: setFocus, onBackToTop: setBackVisible, contentKey: filter });
@@ -282,7 +290,7 @@ export default function App() {
               <p className="eyebrow"><span className="eyebrow-line" /> TOM FRANZI · ANNECY · ALTERNANCE</p>
               <h1><span className="hero-title-line">Technicien</span>{' '}<span className="hero-title-line">systèmes et réseaux</span>{' '}<span className="hero-degree">Bachelor ASRC</span></h1>
               <p className="hero-lead">Technicien informatique en alternance chez <strong>ACCESS GROUP</strong>, je poursuis un Bachelor Administrateur Systèmes, Réseaux et Cybersécurité à Saint-Michel Annecy. Du support aux infrastructures, j’aime résoudre des problèmes concrets et automatiser ce qui peut l’être.</p>
-              <div className="hero-actions"><a className="action action-blue" href="#projets">Explorer mes projets <ArrowUpRight size={18} aria-hidden="true" /></a><a className="action action-outline" href="#parcours">Découvrir mon parcours</a><a className="action action-cv" href="#contact" onClick={() => setCvRequestCount((count) => count + 1)}>Demander mon CV <Mail size={16} aria-hidden="true" /></a></div>
+              <div className="hero-actions"><a className="action action-blue" href="#projets">Explorer mes projets <ArrowUpRight size={18} aria-hidden="true" /></a><a className="action action-outline" href="#parcours">Découvrir mon parcours</a><a className="action action-cv" href="#contact" onClick={requestCv}>Demander mon CV <Mail size={16} aria-hidden="true" /></a></div>
               <div className="hero-social" aria-label="Mes liens"><a href="https://github.com/tomfranzi" target="_blank" rel="noopener noreferrer" aria-label="GitHub de Tom Franzi"><Github size={19} /></a><a href="https://www.linkedin.com/in/tom-franzi/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Tom Franzi"><Linkedin size={19} /></a><a href="mailto:tomtomfranzi74@gmail.com" aria-label="Envoyer un email à Tom Franzi"><Mail size={19} /></a><span>Retrouvez-moi en ligne</span></div>
               <a href="#exploration" className="hero-scroll-link">Explorer mon univers <span><ArrowDown size={18} aria-hidden="true" /></span></a>
             </div>
@@ -319,20 +327,20 @@ export default function App() {
           </div>
           <p className="sr-only" role="status">{filteredProjects.length + (filter === 'Tous' || filter === 'Infrastructure' ? 1 : 0)} projet(s) affiché(s).</p>
           <div>
-            {(filter === 'Tous' || filter === 'Infrastructure') && <QuickNotesCase />}
-            {filteredProjects.length > 0 && <div className="project-grid">{filteredProjects.map((project) => <ProjectPanel project={project} key={project.title} />)}</div>}
+            {(filter === 'Tous' || filter === 'Infrastructure') && <StableQuickNotesCase />}
+            {filteredProjects.length > 0 && <div className="project-grid">{filteredProjects.map((project) => <StableProjectPanel project={project} key={project.title} />)}</div>}
           </div>
           <div className="section-shell project-outro" data-reveal><a className="more-link" href="https://github.com/tomfranzi" target="_blank" rel="noopener noreferrer">Explorer mon GitHub <ArrowUpRight size={18} aria-hidden="true" /></a><a className="chapter-forward" href="#expertise">Découvrir mes compétences <ArrowDown size={18} aria-hidden="true" /></a></div>
         </section>
 
         <section id="expertise" className="expertise-section">
-          <ExpertiseScene />
-          <FieldExamples />
+          <StableExpertiseScene />
+          <StableFieldExamples />
         </section>
 
-        <JourneyScene onCvRequest={() => setCvRequestCount((count) => count + 1)} />
+        <StableJourneyScene onCvRequest={requestCv} />
 
-        <Contact cvRequestCount={cvRequestCount} />
+        <StableContact cvRequestCount={cvRequestCount} />
       </main>
       <Toaster />
       <a href="#accueil" className="back-to-top" aria-label="Revenir en haut de la page" tabIndex={backVisible ? 0 : -1} data-visible={backVisible}><ArrowDown size={18} aria-hidden="true" /></a>

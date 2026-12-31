@@ -328,3 +328,23 @@
 .journey-section .scene-outro .chapter-forward { color:#b5ddff; }
 .journey-section .scene-outro .chapter-forward:hover { color:#eef6ff; }
 @media (max-width:520px) { .scene-outro { flex-direction:column; align-items:stretch; gap:16px; } .scene-outro .chapter-forward { align-self:flex-start; } }
+
+/* Compositor-friendly scene effects. Keep depth on the framed visual, not
+   full-page rasterized masked layers or dynamically blurred shadows. */
+.scene-horizon::before,.project-panel::after,.expertise-stage::before { transform:none; mask-image:none; opacity:.48; }
+.scene-horizon i,.contact-horizon i { transform:translate(-50%,-50%); }
+.feature-scene .quicknotes-diagram::before { opacity:.76; }
+.feature-scene .diagram-tools,.feature-scene .diagram-platform,.feature-scene .diagram-environments { opacity:1; translate:none; scale:1; }
+.diagram-tools > div,.diagram-platform,.diagram-environment { box-shadow:0 0 8px #82c4ff13; border-color:#547a9d; }
+.diagram-route-active { filter:none; }
+.timeline-dot,.contact-signal-dot { box-shadow:0 0 0 4px #82c4ff36; }
+.project-panel .project-image img { transition:none; transform:scale(1.015); }
+.project-panel:hover .project-image img { transform:scale(1.035); }
+.project-panel .project-big-number { transform:translateY(calc((.5 - var(--view-progress)) * 30px)); }
+.project-panel .project-visual-frame,.project-panel-02 .project-visual-frame,.project-panel-04 .project-visual-frame { box-shadow:0 16px 35px #0e233955; }
+@media(max-width:760px) {
+  .project-panel .project-visual-frame,.project-panel-02 .project-visual-frame,.project-panel-04 .project-visual-frame { transform:translateY(calc((.5 - var(--view-progress)) * 10px)); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .project-panel .project-big-number,.project-panel .project-visual-frame,.project-panel .project-image img { transform:none!important; }
+}

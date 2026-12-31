@@ -109,6 +109,7 @@ export function SolarSystem({ focus, onFocusChange, scrollProgress }: SolarSyste
     if (!stage || !canvas || !context) return;
 
     let width = 0, height = 0, frame = 0, lastFrame = 0, elapsed = 0;
+    let pixelRatio = 0;
     let sceneProgress = 0;
     let selectionSpread = 0;
     const selectionWeights: number[] = domains.map((_, index) => index === focusRef.current ? 1 : 0);
@@ -128,10 +129,13 @@ export function SolarSystem({ focus, onFocusChange, scrollProgress }: SolarSyste
     const resize = () => {
       width = stage.clientWidth;
       height = stage.clientHeight;
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.max(1, Math.round(width * ratio));
-      canvas.height = Math.max(1, Math.round(height * ratio));
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
+      const pixelWidth = Math.max(1, Math.round(width * ratio));
+      const pixelHeight = Math.max(1, Math.round(height * ratio));
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight || pixelRatio !== ratio) {
+        canvas.width = pixelWidth; canvas.height = pixelHeight; pixelRatio = ratio;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
       dimensions = domains.map((_, index) => ({ width: cardRefs.current[index]?.offsetWidth || 90, height: cardRefs.current[index]?.offsetHeight || 46 }));
       coreRadius = (coreRef.current?.offsetWidth || 112) / 2;
       wake();
@@ -140,7 +144,8 @@ export function SolarSystem({ focus, onFocusChange, scrollProgress }: SolarSyste
     const render = (now: number) => {
       frame = 0;
       if (!visible || document.hidden || disposed || !width || !height) return;
-      const dt = lastFrame ? Math.min(50, now - lastFrame) : 16;
+      if (!reduced && lastFrame && now - lastFrame < 31) { wake(); return; }
+      const dt = lastFrame ? Math.min(100, now - lastFrame) : 33;
       lastFrame = now;
       if (!reduced) elapsed += dt / 1000;
       const pose = camera.current;
@@ -184,7 +189,7 @@ export function SolarSystem({ focus, onFocusChange, scrollProgress }: SolarSyste
       context.fillRect(0, 0, width, height);
 
       // Deterministic dust field; depth changes with the scene, without timers or assets.
-      for (let i = 0; i < 38; i++) {
+      for (let i = 0; i < 26; i++) {
         const angle = i * 2.399963;
         const r = radius * (0.42 + ((i * 13) % 29) / 17);
         const point = project({ x: Math.cos(angle) * r, y: Math.sin(i * 1.7) * radius * 0.44, z: Math.sin(angle) * r });
@@ -197,14 +202,15 @@ export function SolarSystem({ focus, onFocusChange, scrollProgress }: SolarSyste
 
       // Each ring is drawn on both sides of the perspective plane. The bright
       // satellite and its moving trail make the selected orbit easy to follow.
+      const segments = 48;
+      const ringPoints = domains.map((domain, index) => Array.from({length:segments+1}, (_, step) => project(orbitPoint(orbitRadius(index), step*tau/segments, domain.inclination))));
       const drawRing = (index: number, front: boolean) => {
         const domain = domains[index], selected = index === focusRef.current;
-        const segments = 76;
         let drawing = false;
         context.beginPath();
         for (let step = 0; step < segments; step++) {
-          const a = project(orbitPoint(orbitRadius(index), step * tau / segments, domain.inclination));
-          const b = project(orbitPoint(orbitRadius(index), (step + 1) * tau / segments, domain.inclination));
+          const a = ringPoints[index][step];
+          const b = ringPoints[index][step + 1];
           if (((a.depth + b.depth) / 2 >= 0) !== front) { drawing = false; continue; }
           if (!drawing) context.moveTo(a.x, a.y);
           context.lineTo(b.x, b.y);
@@ -214,14 +220,14 @@ export function SolarSystem({ focus, onFocusChange, scrollProgress }: SolarSyste
         context.strokeStyle = domain.color + (front ? (selected ? 'bf' : '67') : (selected ? '60' : '29'));
         context.stroke();
         if (selected) {
-          for (let i = 0; i < 28; i++) {
-            const a = project(orbitPoint(orbitRadius(index), satellitePhase(index) - i * 0.042, domain.inclination));
-            const b = project(orbitPoint(orbitRadius(index), satellitePhase(index) - (i + 1) * 0.042, domain.inclination));
+          for (let i = 0; i < 16; i++) {
+            const a = project(orbitPoint(orbitRadius(index), satellitePhase(index) - i * 0.0735, domain.inclination));
+            const b = project(orbitPoint(orbitRadius(index), satellitePhase(index) - (i + 1) * 0.0735, domain.inclination));
             if (((a.depth + b.depth) / 2 >= 0) !== front) continue;
             context.beginPath();
             context.moveTo(a.x, a.y); context.lineTo(b.x, b.y);
             context.strokeStyle = domain.color;
-            context.globalAlpha = (1 - i / 28) * 0.76;
+            context.globalAlpha = (1 - i / 16) * 0.76;
             context.lineWidth = 3.2;
             context.stroke();
           }
@@ -262,14 +268,15 @@ export function SolarSystem({ focus, onFocusChange, scrollProgress }: SolarSyste
 
         const card = cardRefs.current[i];
         if (card) {
-          card.style.transform = `translate3d(${label.x.toFixed(2)}px,${label.y.toFixed(2)}px,0) translate(-50%,-50%)`;
-          card.style.zIndex = selected ? '8' : '6';
+          const transform = `translate3d(${label.x.toFixed(1)}px,${label.y.toFixed(1)}px,0) translate(-50%,-50%)`;
+          if (card.style.transform !== transform) card.style.transform = transform;
+          const index = selected ? '8' : '6';
+          if (card.style.zIndex !== index) card.style.zIndex = index;
         }
       });
       if (stage.dataset.ready !== 'true') stage.dataset.ready = 'true';
-      stage.style.setProperty('--orbit-depth', sceneProgress.toFixed(4));
-      stage.style.setProperty('--core-scale', (1 + sceneProgress * 0.09).toFixed(3));
-      stage.style.setProperty('--core-light-x', `${28 + 25 * Math.sin(yaw)}%`);
+      const scale = (1 + sceneProgress * 0.09).toFixed(3);
+      if (stage.style.getPropertyValue('--core-scale') !== scale) stage.style.setProperty('--core-scale', scale);
       if (!reduced) wake();
     };
 

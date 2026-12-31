@@ -17,3 +17,8 @@ export function viewportProgress(top: number, height: number, viewportHeight: nu
 export function revealProgress(top: number, viewportHeight: number, stagger: number): number {
   return smoothstep((viewportHeight * 0.94 - stagger * 30 - top) / Math.max(150, viewportHeight * 0.32));
 }
+
+/** Discrete visual progress avoids repainting for imperceptible changes. */
+export function quantizeProgress(value: number): string {
+  return (Math.round(clamp01(value) * 120) / 120).toFixed(4);
+}
