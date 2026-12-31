@@ -1,11 +1,49 @@
+# Tom Franzi — Portfolio
 
-  # Créer un portfolio design
+**Systèmes, réseaux, cybersécurité et développement.**
 
-  This is a code bundle for Créer un portfolio design. The original project is available at https://www.figma.com/design/aqyvXHLgPiP3y4X3e5bumX/Cr%C3%A9er-un-portfolio-design.
+[Consulter le portfolio](https://www.tomfranzi.com/) · [LinkedIn](https://www.linkedin.com/in/tom-franzi/)
 
-  ## Running the code
+Portfolio personnel conçu pour présenter mon parcours, mes compétences et mes projets. L'interface privilégie une navigation claire, des animations légères et une expérience adaptée aux ordinateurs comme aux téléphones.
 
-  Run `npm i` to install the dependencies.
+## Technologies
 
-  Run `npm run dev` to start the development server.
-  
+- React et TypeScript
+- Vite et Tailwind CSS
+- Motion pour les animations
+- EmailJS pour le formulaire de contact
+- Vercel pour le déploiement
+
+## Lancer le projet
+
+```bash
+npm ci
+npm run dev
+```
+
+Compiler la version de production :
+
+```bash
+npm run build
+npm test
+```
+
+Les fichiers compilés sont générés dans `dist/`. Le serveur de développement est destiné à un usage local.
+
+## Structure
+
+```text
+src/
+  App.tsx         Page principale
+  components/    Composants et formulaire de contact
+  portfolio.css   Identité visuelle et responsive
+  styles/         Styles globaux
+public/           Ressources statiques
+vercel.json       Configuration de déploiement
+```
+
+## Crédits
+
+Le projet a été initié à partir d'une [maquette Figma](https://www.figma.com/design/aqyvXHLgPiP3y4X3e5bumX/Cr%C3%A9er-un-portfolio-design). Voir également les [attributions](src/Attributions.md).
+
+© Tom Franzi.

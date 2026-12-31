@@ -5,6 +5,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { toast } from 'sonner';
+import { validateContact, CONTACT_LIMITS } from './contactValidation';
 import emailjs from '@emailjs/browser';
 
 const CV_REQUEST_MESSAGE = 'Bonjour Tom, je souhaiterais recevoir votre CV. Merci d’avance pour votre retour.';
@@ -14,6 +15,9 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
   const formRef = useRef<HTMLFormElement>(null); // Référence pour le formulaire
   const isInView = useInView(ref, { once: true, amount: 0.2 });
   
+  const submitting = useRef(false);
+  const lastAttempt = useRef(0);
+  const honeypot = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false); // État pour le chargement
   const [formData, setFormData] = useState({
     name: '',
@@ -31,33 +35,47 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current) return;
+    if (honeypot.current?.value) {
+      toast.error("Le message n'a pas été envoyé.");
+      return;
+    }
+    const result = validateContact(formData);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    if (Date.now() - lastAttempt.current < 15000) {
+      toast.error('Veuillez patienter 15 secondes avant de réessayer.');
+      return;
+    }
+
+    submitting.current = true;
+    lastAttempt.current = Date.now();
     setLoading(true);
 
-    // 👇 REMPLACE CES 3 VALEURS PAR LES TIENNES 👇
+    // EmailJS's public key and template IDs identify the public browser integration.
+    // These controls are only client-side; enforce abuse protection in EmailJS too.
     const serviceID = 'service_m4xycp8';
     const templateID = 'template_ztky0a7';
     const publicKey = 'J7yFqqZQmJdgh6JPk';
 
-    const templateParams = {
-      name: formData.name,
-      email: formData.email,
-      message: formData.message,
-    };
-
-    emailjs.send(serviceID, templateID, templateParams, publicKey)
-      .then((response) => {
-        console.log('SUCCESS!', response.status, response.text);
-        toast.success('Message envoyé avec succès ! Je vous répondrai bientôt.');
-        setFormData({ name: '', email: '', message: '' }); // Vide le formulaire
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('FAILED...', err);
-        toast.error("Une erreur est survenue. Veuillez réessayer.");
-        setLoading(false);
+    try {
+      await emailjs.send(serviceID, templateID, result.data, {
+        publicKey,
+        limitRate: { id: 'portfolio-contact', throttle: 15000 },
+        blockHeadless: true,
       });
+      toast.success('Message envoyé avec succès ! Je vous répondrai bientôt.');
+      setFormData({ name: '', email: '', message: '' });
+    } catch {
+      toast.error("Une erreur est survenue. Veuillez réessayer dans quelques instants.");
+    } finally {
+      submitting.current = false;
+      setLoading(false);
+    }
   };
 
   return (
@@ -143,11 +161,14 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
             transition={{ duration: 0.5, delay: 0.2 }}
           >
             <form ref={formRef} onSubmit={handleSubmit} className="space-y-6 bg-white/40 p-8 rounded-2xl border border-white/50 shadow-sm">
+              <div aria-hidden="true" className="contact-honeypot"><label htmlFor="website">Site web (laisser vide)</label><input ref={honeypot} id="website" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
               {formData.message === CV_REQUEST_MESSAGE && <p className="cv-request-hint" role="status">Demande de CV préparée. Indiquez votre nom et votre email, puis envoyez-moi le message.</p>}
               <div>
                 <label htmlFor="name" className="block mb-2 font-medium text-slate-700">Nom</label>
                 <Input
                   id="name"
+                  maxLength={CONTACT_LIMITS.name}
+                  autoComplete="name"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
@@ -162,6 +183,8 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                 <label htmlFor="email" className="block mb-2 font-medium text-slate-700">Email</label>
                 <Input
                   id="email"
+                  maxLength={CONTACT_LIMITS.email}
+                  autoComplete="email"
                   name="email"
                   type="email"
                   value={formData.email}
@@ -177,6 +200,7 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                 <label htmlFor="message" className="block mb-2 font-medium text-slate-700">Message</label>
                 <Textarea
                   id="message"
+                  maxLength={CONTACT_LIMITS.message}
                   name="message"
                   value={formData.message}
                   onChange={handleChange}
