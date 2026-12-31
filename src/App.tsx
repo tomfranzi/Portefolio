@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, Asterisk, CheckCircle2, ChevronDown, Github, HardDrive, Linkedin, Mail, Menu, Network, Server, X } from 'lucide-react';
 import { Contact } from './components/Contact';
 import { SolarSystem } from './components/SolarSystem';
 import { Toaster } from './components/ui/sonner';
+import { useScrollStory } from './hooks/useScrollStory';
 import './portfolio.css';
 
 const navigation = [
@@ -12,6 +13,8 @@ const navigation = [
   { id: 'parcours', label: 'Parcours' },
   { id: 'contact', label: 'Contact' },
 ];
+
+const sectionIds = navigation.map(({ id }) => id);
 
 const projects = [
   {
@@ -60,7 +63,7 @@ const fieldExamples = [
 
 function QuickNotesCase() {
   return (
-    <article className="quicknotes-case">
+    <article className="quicknotes-case" data-reveal>
       <div className="quicknotes-copy">
         <p className="feature-label"><span /> PROJET DE FORMATION · BACHELOR ASRC</p>
         <h3>QuickNotes <span>IaC</span></h3>
@@ -72,7 +75,7 @@ function QuickNotesCase() {
         <div className="project-tags" aria-label="Technologies du projet">{['Terraform', 'Ansible', 'Docker', 'Flask', 'PostgreSQL'].map((tag) => <span key={tag}>{tag}</span>)}</div>
         <p className="case-scope">Périmètre : environnement de formation local, pas une mise en production.</p>
       </div>
-      <figure className="quicknotes-diagram">
+      <figure className="quicknotes-diagram" data-scroll-scene>
         <div className="diagram-caption"><span>ARCHITECTURE SIMPLIFIÉE</span><span>LAB LOCAL</span></div>
         <div className="diagram-tools">
           <div><strong>Terraform</strong><small>Ressources</small></div>
@@ -98,7 +101,7 @@ function FieldExamples() {
         <p>Exemples d’interventions en support et supervision, anonymisés pour préserver la confidentialité des clients.</p>
       </div>
       <div className="field-grid">
-        {fieldExamples.map(({ icon: Icon, category, title, action, result }) => <article className="field-card" key={title} data-reveal>
+        {fieldExamples.map(({ icon: Icon, category, title, action, result }, index) => <article className="field-card" key={title} data-reveal data-stagger={index}>
           <div className="field-category"><Icon size={20} aria-hidden="true" /> {category}</div>
           <h4>{title}</h4>
           <p>{action}</p>
@@ -110,30 +113,10 @@ function FieldExamples() {
 }
 
 const focusAreas = [
-  { label: 'Réseaux', headline: 'Connecter les idées.', detail: 'Comprendre les flux, relier les systèmes et garder une vue d’ensemble.' },
-  { label: 'Cybersécurité', headline: 'Protéger ce qui compte.', detail: 'Observer, anticiper et renforcer les infrastructures au quotidien.' },
-  { label: 'Développement', headline: 'Construire l’utile.', detail: 'Transformer une idée en outil concret, clair et agréable à utiliser.' },
+  { label: 'Réseaux', headline: 'Connecter les idées.', detail: 'Comprendre les flux, relier les systèmes et garder une vue d’ensemble.', chapter: 'Relier les systèmes.', copy: 'Du VPN à la supervision, analyser les échanges et comprendre les chemins qui font circuler l’information.', tags: ['VPN', 'Supervision', 'Réseaux'], color: '#82c4ff' },
+  { label: 'Cybersécurité', headline: 'Protéger ce qui compte.', detail: 'Observer, anticiper et renforcer les infrastructures au quotidien.', chapter: 'Construire la confiance.', copy: 'Comprendre les risques, suivre les alertes et renforcer la fiabilité des infrastructures, étape par étape.', tags: ['Pare-feu', 'Diagnostic', 'Sécurité'], color: '#77d5fa' },
+  { label: 'Développement', headline: 'Construire l’utile.', detail: 'Transformer une idée en outil concret, clair et agréable à utiliser.', chapter: 'Automatiser l’avenir.', copy: 'Concevoir, déployer et automatiser des outils utiles. Faire de chaque projet un terrain d’expérimentation concret.', tags: ['Code', 'Infrastructure as Code', 'Automatisation'], color: '#b7caff' },
 ];
-
-function useReveal() {
-  useEffect(() => {
-    const elements = document.querySelectorAll<HTMLElement>('[data-reveal]');
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      elements.forEach((element) => element.classList.add('is-visible'));
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { rootMargin: '0px 0px -48px 0px', threshold: 0.08 });
-    elements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, []);
-}
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -141,33 +124,10 @@ export default function App() {
   const [filter, setFilter] = useState('Tous');
   const [focus, setFocus] = useState(0);
   const [cvRequestCount, setCvRequestCount] = useState(0);
-  const [progress, setProgress] = useState(0);
-  useReveal();
-
-  useEffect(() => {
-    let frame = 0;
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        const available = document.documentElement.scrollHeight - window.innerHeight;
-        setProgress(available > 0 ? (window.scrollY / available) * 100 : 0);
-        frame = 0;
-      });
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
-  }, []);
-
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-      if (visible[0]) setActive(visible[0].target.id);
-    }, { rootMargin: '-25% 0px -55% 0px', threshold: [0, 0.1, 0.5] });
-    navigation.forEach(({ id }) => { const section = document.getElementById(id); if (section) observer.observe(section); });
-    return () => observer.disconnect();
-  }, []);
+  const [backVisible, setBackVisible] = useState(false);
+  const siteRef = useRef<HTMLDivElement>(null);
+  const orbitProgress = useRef(0);
+  useScrollStory({ root: siteRef, orbitProgress, sectionIds, onSection: setActive, onChapter: setFocus, onBackToTop: setBackVisible, contentKey: filter });
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); };
@@ -178,8 +138,8 @@ export default function App() {
   const filteredProjects = filter === 'Tous' ? projects : projects.filter((project) => project.type === filter);
 
   return (
-    <div className="portfolio-site">
-      <div className="reading-progress" style={{ width: `${progress}%` }} aria-hidden="true" />
+    <div className="portfolio-site" ref={siteRef}>
+      <div className="reading-progress" aria-hidden="true" />
       <a className="skip-link" href="#contenu">Aller au contenu</a>
       <header className="site-header">
         <div className="header-inner">
@@ -195,41 +155,56 @@ export default function App() {
       <main id="contenu">
         <section id="accueil" className="hero-section">
           <div className="hero-grid section-shell">
-            <div className="hero-copy">
+            <div className="hero-copy" data-scroll-scene>
               <p className="eyebrow"><span className="eyebrow-line" /> TOM FRANZI · ANNECY · ALTERNANCE</p>
               <h1><span className="hero-title-line">Technicien</span>{' '}<span className="hero-title-line">systèmes et réseaux</span>{' '}<span className="hero-degree">Bachelor ASRC</span></h1>
               <p className="hero-lead">Technicien informatique en alternance chez <strong>ACCESS GROUP</strong>, je poursuis un Bachelor Administrateur Systèmes, Réseaux et Cybersécurité à Saint-Michel Annecy. Du support aux infrastructures, j’aime résoudre des problèmes concrets et automatiser ce qui peut l’être.</p>
               <div className="hero-actions"><a className="action action-blue" href="#projets">Explorer mes projets <ArrowUpRight size={18} aria-hidden="true" /></a><a className="action action-outline" href="#parcours">Découvrir mon parcours</a><a className="action action-cv" href="#contact" onClick={() => setCvRequestCount((count) => count + 1)}>Demander mon CV <Mail size={16} aria-hidden="true" /></a></div>
               <div className="hero-social" aria-label="Mes liens"><a href="https://github.com/tomfranzi" target="_blank" rel="noopener noreferrer" aria-label="GitHub de Tom Franzi"><Github size={19} /></a><a href="https://www.linkedin.com/in/tom-franzi/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Tom Franzi"><Linkedin size={19} /></a><a href="mailto:tomtomfranzi74@gmail.com" aria-label="Envoyer un email à Tom Franzi"><Mail size={19} /></a><span>Retrouvez-moi en ligne</span></div>
+              <a href="#exploration" className="hero-scroll-link">Explorer mon univers <span><ArrowDown size={18} aria-hidden="true" /></span></a>
             </div>
-            <div className="hero-visual" data-focus={focus} aria-label="Explorer mes domaines de prédilection">
-              <div className="visual-top"><span>CHOISISSEZ UN DOMAINE</span><Asterisk className="visual-spark" size={28} aria-hidden="true" /></div>
-              <div className="visual-center"><SolarSystem focus={focus} onFocusChange={setFocus} /></div>
-              <div className="visual-insight" aria-live="polite" aria-atomic="true"><span>{focusAreas[focus].label} / 0{focus + 1}</span><strong>{focusAreas[focus].headline}</strong><p>{focusAreas[focus].detail}</p></div>
-              <div className="visual-bottom"><span>IT / CYBER / CLOUD</span><span>ANNECY — FR</span></div>
+            <div className="hero-visual-shell">
+              <div className="hero-visual" data-focus={focus} aria-label="Explorer mes domaines de prédilection">
+                <div className="visual-top"><span>UNIVERS INTERACTIF</span><span className="visual-index">0{focus + 1}<span> / 03</span> <Asterisk className="visual-spark" size={23} aria-hidden="true" /></span></div>
+                <div className="visual-center"><SolarSystem focus={focus} onFocusChange={setFocus} scrollProgress={orbitProgress} /></div>
+                <p className="orbit-instructions">Glissez pour orienter · utilisez les flèches du clavier</p>
+                <div className="orbit-selectors" role="group" aria-label="Choisir un domaine">
+                  {focusAreas.map((area, index) => <button type="button" className={index === focus ? 'selected' : ''} key={area.label} aria-pressed={focus === index} aria-label={`Sélectionner ${area.label}`} onClick={() => setFocus(index)}><span>0{index + 1}</span>{area.label}</button>)}
+                </div>
+                <div className="visual-insight" aria-live="polite" aria-atomic="true"><div key={focus} className="visual-insight-content"><span>{focusAreas[focus].label} / 0{focus + 1}</span><strong>{focusAreas[focus].headline}</strong><p>{focusAreas[focus].detail}</p></div></div>
+                <div className="visual-bottom"><div className="visual-track" aria-hidden="true"><i /></div><span>ANNECY — FR</span></div>
+              </div>
+            </div>
+            <div id="exploration" className="orbit-chapters" aria-label="Explorer mes domaines">
+              {focusAreas.map((area, index) => <article className={`orbit-chapter ${focus === index ? 'current' : ''}`} data-orbit-chapter={index} data-reveal key={area.label}>
+                <span className="chapter-kicker"><span className="chapter-number">0{index + 1}</span><span>DOMAINE / {area.label.toUpperCase()}</span></span>
+                <h2>{area.chapter}</h2>
+                <p>{area.copy}</p>
+                <div className="chapter-tags">{area.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+              </article>)}
+              <a className="chapter-next" href="#projets">Découvrir mes réalisations <ArrowDown size={19} aria-hidden="true" /></a>
             </div>
           </div>
-          <a href="#projets" className="scroll-cue">Défiler pour explorer <ArrowDown size={17} aria-hidden="true" /></a>
         </section>
 
-        <section className="intro-strip" aria-label="Domaines d’intérêt"><div className="section-shell strip-inner"><span>SUPPORT IT</span><Asterisk className="strip-star" aria-hidden="true" /><span>RÉSEAUX</span><Asterisk className="strip-star" aria-hidden="true" /><span>CYBERSÉCURITÉ</span><Asterisk className="strip-star" aria-hidden="true" /><span>DÉVELOPPEMENT</span></div></section>
+        <section className="intro-strip" data-scroll-scene aria-label="Domaines d’intérêt"><div className="section-shell strip-inner"><span>SUPPORT IT</span><Asterisk className="strip-star" aria-hidden="true" /><span>RÉSEAUX</span><Asterisk className="strip-star" aria-hidden="true" /><span>CYBERSÉCURITÉ</span><Asterisk className="strip-star" aria-hidden="true" /><span>DÉVELOPPEMENT</span></div></section>
 
         <section id="projets" className="projects-section section-pad"><div className="section-shell">
           <div className="section-heading" data-reveal><div><p className="section-kicker">01 / PROJETS</p><h2>Des idées <em>en action.</em></h2></div><p>De l’infrastructure automatisée au développement, découvrez mes projets et leurs résultats.</p></div>
-          <div className="filter-row" role="group" aria-label="Filtrer les projets">{['Tous', 'Infrastructure', 'Web', 'IoT', 'IA'].map((item) => <button type="button" key={item} onClick={() => setFilter(item)} aria-pressed={filter === item} className={filter === item ? 'selected' : ''}>{item}</button>)}</div>
-          <div aria-live="polite">{(filter === 'Tous' || filter === 'Infrastructure') && <QuickNotesCase />}{filteredProjects.length > 0 && <div className="project-grid">{filteredProjects.map((project) => <article className="project-card" key={project.title}><div className={`project-image ${project.image ? '' : 'project-image-heimdall'}`}>{project.image ? <img src={project.image} alt={project.alt} loading="lazy" decoding="async" /> : <div className="heimdall-art" role="img" aria-label="Illustration abstraite d’une onde audio analysée par Heimdall AI"><span>HEIMDALL<span className="art-accent"> AI</span></span><div className="sound-wave"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><small>INTELLIGENT AUDIO MONITORING</small></div>}<span className="project-type">{project.type}</span></div><div className="project-body"><span className="project-index">PROJET / {project.year}</span><h3>{project.title}</h3><p>{project.description}</p><div className="project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div><div className="project-links">{'demo' in project && project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer">Voir le projet <ArrowUpRight size={17} aria-hidden="true" /></a>}<a href={project.source} target="_blank" rel="noopener noreferrer">Code source <ArrowUpRight size={17} aria-hidden="true" /></a></div></div></article>)}</div>}</div>
+          <div className="filter-row" data-reveal role="group" aria-label="Filtrer les projets">{['Tous', 'Infrastructure', 'Web', 'IoT', 'IA'].map((item) => <button type="button" key={item} onClick={() => setFilter(item)} aria-pressed={filter === item} className={filter === item ? 'selected' : ''}>{item}</button>)}</div>
+          <div aria-live="polite">{(filter === 'Tous' || filter === 'Infrastructure') && <QuickNotesCase />}{filteredProjects.length > 0 && <div className="project-grid">{filteredProjects.map((project) => <article className="project-card" key={project.title} data-reveal data-stagger={filteredProjects.indexOf(project) % 2}><div className={`project-image ${project.image ? '' : 'project-image-heimdall'}`}>{project.image ? <img src={project.image} alt={project.alt} loading="lazy" decoding="async" /> : <div className="heimdall-art" role="img" aria-label="Illustration abstraite d’une onde audio analysée par Heimdall AI"><span>HEIMDALL<span className="art-accent"> AI</span></span><div className="sound-wave"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><small>INTELLIGENT AUDIO MONITORING</small></div>}<span className="project-type">{project.type}</span></div><div className="project-body"><span className="project-index">PROJET / {project.year}</span><h3>{project.title}</h3><p>{project.description}</p><div className="project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div><div className="project-links">{'demo' in project && project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer">Voir le projet <ArrowUpRight size={17} aria-hidden="true" /></a>}<a href={project.source} target="_blank" rel="noopener noreferrer">Code source <ArrowUpRight size={17} aria-hidden="true" /></a></div></div></article>)}</div>}</div>
           <a className="more-link" href="https://github.com/tomfranzi" target="_blank" rel="noopener noreferrer">Explorer mon GitHub <ArrowUpRight size={18} aria-hidden="true" /></a>
         </div></section>
 
-        <section id="expertise" className="expertise-section section-pad"><div className="section-shell"><div className="section-heading" data-reveal><div><p className="section-kicker">02 / COMPÉTENCES</p><h2>Une curiosité <em>sans frontières.</em></h2></div><p>Du poste utilisateur à l’infrastructure, j’apprends chaque jour sur le terrain et dans mes projets.</p></div><div className="expertise-grid">{expertise.map((area) => <article className="expertise-card" data-reveal key={area.title}><span className="expertise-number">{area.number} / 04</span><h3>{area.title}</h3><p>{area.description}</p><div className="expertise-tags">{area.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></article>)}</div><FieldExamples /></div></section>
+        <section id="expertise" className="expertise-section section-pad"><div className="section-shell"><div className="section-heading" data-reveal><div><p className="section-kicker">02 / COMPÉTENCES</p><h2>Une curiosité <em>sans frontières.</em></h2></div><p>Du poste utilisateur à l’infrastructure, j’apprends chaque jour sur le terrain et dans mes projets.</p></div><div className="expertise-grid">{expertise.map((area, index) => <article className="expertise-card" data-reveal data-stagger={index % 4} key={area.title}><span className="expertise-number">{area.number} / 04</span><h3>{area.title}</h3><p>{area.description}</p><div className="expertise-tags">{area.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></article>)}</div><FieldExamples /></div></section>
 
-        <section id="parcours" className="journey-section section-pad"><div className="section-shell journey-layout"><div className="journey-intro" data-reveal><p className="section-kicker">03 / PARCOURS</p><h2>Apprendre.<br /><em>Faire.</em><br />Avancer.</h2><p>Mon alternance et mes projets me permettent de progresser chaque jour dans les réseaux, l’infrastructure et la cybersécurité.</p><a className="action action-dark" href="https://www.linkedin.com/in/tom-franzi/" target="_blank" rel="noopener noreferrer">Voir mon profil LinkedIn <ArrowUpRight size={18} aria-hidden="true" /></a><a className="journey-cv-link" href="#contact" onClick={() => setCvRequestCount((count) => count + 1)}>Demander mon CV <Mail size={16} aria-hidden="true" /></a><div className="journey-note"><span>AU-DELÀ DE L’INFORMATIQUE</span><h3>Explorer, sous l’eau et ailleurs.</h3><p>Neuf mois de vie et de travail à Montréal m’ont apporté autonomie et sens des responsabilités. Passionné de plongée, je suis titulaire du Niveau 3 CMAS, membre du CSA d’Annecy et en formation pour devenir instructeur.</p></div></div><div className="timeline" data-reveal><article><span className="timeline-dot" /><div><span className="timeline-label">DEPUIS AOÛT 2026 · ALTERNANCE</span><h3>Technicien informatique</h3><p className="timeline-place">ACCESS GROUP · Annecy</p><p>Support informatique à distance, échanges avec les clients et supervision des infrastructures de plusieurs organisations.</p></div></article><article><span className="timeline-dot" /><div><span className="timeline-label">2026 — 2027 · FORMATION</span><h3>Bachelor ASRC</h3><p className="timeline-place">Saint-Michel Annecy</p><p>Administration des systèmes, réseaux et cybersécurité.</p></div></article><article><span className="timeline-dot" /><div><span className="timeline-label">2024 — 2026 · FORMATION</span><h3>BTS CIEL</h3><p className="timeline-place">Saint-Michel Annecy</p><p>Cybersécurité, informatique, réseaux et électronique.</p></div></article><article><span className="timeline-dot" /><div><span className="timeline-label">MAI — AOÛT 2025 · STAGE</span><h3>Stagiaire en informatique</h3><p className="timeline-place">TERACTEM · Annecy</p><p>Première expérience de terrain en support, maintenance et gestion de parc informatique.</p></div></article><article><span className="timeline-dot" /><div><span className="timeline-label">2023 — 2024 · CANADA</span><h3>Urbanisme et management d’équipe</h3><p className="timeline-place">Université de Montréal · Pizzeria Bros</p><p>Une année d’études à Montréal et neuf mois comme chef d’équipe en restauration : coordination de 3 à 4 personnes, autonomie et adaptation à une autre culture.</p></div></article><div className="other-experience"><span>AUTRES EXPÉRIENCES</span><p>Employé polyvalent chez McDonald’s à Annecy (2024–2025) et vendeur chez PAUL à Pringy (été 2024).</p></div></div></div></section>
+        <section id="parcours" className="journey-section section-pad"><div className="section-shell journey-layout"><div className="journey-intro" data-reveal><p className="section-kicker">03 / PARCOURS</p><h2>Apprendre.<br /><em>Faire.</em><br />Avancer.</h2><p>Mon alternance et mes projets me permettent de progresser chaque jour dans les réseaux, l’infrastructure et la cybersécurité.</p><a className="action action-dark" href="https://www.linkedin.com/in/tom-franzi/" target="_blank" rel="noopener noreferrer">Voir mon profil LinkedIn <ArrowUpRight size={18} aria-hidden="true" /></a><a className="journey-cv-link" href="#contact" onClick={() => setCvRequestCount((count) => count + 1)}>Demander mon CV <Mail size={16} aria-hidden="true" /></a><div className="journey-note"><span>AU-DELÀ DE L’INFORMATIQUE</span><h3>Explorer, sous l’eau et ailleurs.</h3><p>Neuf mois de vie et de travail à Montréal m’ont apporté autonomie et sens des responsabilités. Passionné de plongée, je suis titulaire du Niveau 3 CMAS, membre du CSA d’Annecy et en formation pour devenir instructeur.</p></div></div><div className="timeline"><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">DEPUIS AOÛT 2026 · ALTERNANCE</span><h3>Technicien informatique</h3><p className="timeline-place">ACCESS GROUP · Annecy</p><p>Support informatique à distance, échanges avec les clients et supervision des infrastructures de plusieurs organisations.</p></div></article><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">2026 — 2027 · FORMATION</span><h3>Bachelor ASRC</h3><p className="timeline-place">Saint-Michel Annecy</p><p>Administration des systèmes, réseaux et cybersécurité.</p></div></article><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">2024 — 2026 · FORMATION</span><h3>BTS CIEL</h3><p className="timeline-place">Saint-Michel Annecy</p><p>Cybersécurité, informatique, réseaux et électronique.</p></div></article><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">MAI — AOÛT 2025 · STAGE</span><h3>Stagiaire en informatique</h3><p className="timeline-place">TERACTEM · Annecy</p><p>Première expérience de terrain en support, maintenance et gestion de parc informatique.</p></div></article><article data-reveal><span className="timeline-dot" /><div><span className="timeline-label">2023 — 2024 · CANADA</span><h3>Urbanisme et management d’équipe</h3><p className="timeline-place">Université de Montréal · Pizzeria Bros</p><p>Une année d’études à Montréal et neuf mois comme chef d’équipe en restauration : coordination de 3 à 4 personnes, autonomie et adaptation à une autre culture.</p></div></article><div className="other-experience" data-reveal><span>AUTRES EXPÉRIENCES</span><p>Employé polyvalent chez McDonald’s à Annecy (2024–2025) et vendeur chez PAUL à Pringy (été 2024).</p></div></div></div></section>
 
         <div className="contact-heading section-shell" data-reveal><span className="section-kicker">04 / CONTACT</span><span>Une idée, une opportunité ou simplement envie d’échanger ? <ChevronDown size={18} aria-hidden="true" /></span></div>
         <Contact cvRequestCount={cvRequestCount} />
       </main>
       <Toaster />
-      <a href="#accueil" className="back-to-top" aria-label="Revenir en haut de la page" tabIndex={progress > 15 ? 0 : -1} style={{ opacity: progress > 15 ? 1 : 0, pointerEvents: progress > 15 ? 'auto' : 'none' }}><ArrowDown size={18} aria-hidden="true" /></a>
+      <a href="#accueil" className="back-to-top" aria-label="Revenir en haut de la page" tabIndex={backVisible ? 0 : -1} data-visible={backVisible}><ArrowDown size={18} aria-hidden="true" /></a>
     </div>
   );
 }

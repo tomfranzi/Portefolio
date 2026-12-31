@@ -4,13 +4,13 @@
 
 [Consulter le portfolio](https://www.tomfranzi.com/) · [LinkedIn](https://www.linkedin.com/in/tom-franzi/)
 
-Portfolio personnel conçu pour présenter mon parcours en Bachelor ASRC, mes compétences et mes projets, dont une étude de cas Infrastructure as Code et des exemples d’interventions anonymisés. L'interface privilégie une navigation claire, des animations légères et une expérience adaptée aux ordinateurs comme aux téléphones.
+Portfolio personnel conçu pour présenter mon parcours en Bachelor ASRC, mes compétences et mes projets, dont une étude de cas Infrastructure as Code et des exemples d’interventions anonymisés. L'interface privilégie une navigation claire, une narration cinématique au défilement et une expérience adaptée aux ordinateurs comme aux téléphones.
 
 ## Technologies
 
 - React et TypeScript
 - Vite et Tailwind CSS
-- Motion pour les animations
+- Canvas 2D et CSS pour les animations synchronisées au défilement
 - EmailJS pour le formulaire de contact
 - Vercel pour le déploiement
 
@@ -36,6 +36,7 @@ Les fichiers compilés sont générés dans `dist/`. Le serveur de développemen
 src/
   App.tsx         Page principale
   components/    Composants et formulaire de contact
+  hooks/         Progression du défilement et animations
   portfolio.css   Identité visuelle et responsive
   styles/         Styles globaux
 public/           Ressources statiques

@@ -1,4 +1,3 @@
-import { motion, useInView } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Mail, MapPin, Send, Phone, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
@@ -12,9 +11,7 @@ import emailjs from '@emailjs/browser';
 const CV_REQUEST_MESSAGE = 'Bonjour Tom, je souhaiterais recevoir votre CV. Merci d’avance pour votre retour.';
 
 export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
-  const ref = useRef(null);
   const formRef = useRef<HTMLFormElement>(null); // Référence pour le formulaire
-  const isInView = useInView(ref, { once: true, amount: 0.2 });
   
   const submitting = useRef(false);
   const lastAttempt = useRef(0);
@@ -94,30 +91,20 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
   };
 
   return (
-    <section id="contact" className="min-h-screen py-20 px-6" ref={ref}>
+    <section id="contact" className="min-h-screen py-20 px-6">
       {/* Design Glass Card conservé */}
       <div className="glass-card max-w-7xl mx-auto">
         
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-16"
-        >
+        <div data-reveal className="text-center mb-16">
           <h2 className="text-4xl md:text-6xl mb-4 text-slate-900 font-bold">Contact</h2>
           <p className="text-lg text-slate-600 max-w-2xl mx-auto">
             Un projet, une opportunité ou une question ? Parlons-en.
           </p>
-        </motion.div>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
           {/* Contact Info */}
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.5 }}
-            className="space-y-8"
-          >
+          <div data-reveal className="space-y-8">
             <div>
               <h3 className="text-2xl mb-6 text-slate-800 font-semibold">Mes Coordonnées</h3>
               <p className="text-slate-600 mb-8">
@@ -126,9 +113,8 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
             </div>
 
             <div className="space-y-4">
-              <motion.a 
+              <a
                 href="mailto:tomtomfranzi74@gmail.com"
-                whileHover={{ x: 10 }}
                 className="flex items-center gap-4 p-4 bg-white/50 border border-white/60 rounded-xl cursor-pointer hover:bg-white/80 transition-colors shadow-sm"
               >
                 <div className="p-3 contact-icon rounded-lg">
@@ -138,11 +124,10 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                   <p className="text-sm text-slate-500">Email</p>
                   <p className="font-medium text-slate-900">tomtomfranzi74@gmail.com</p>
                 </div>
-              </motion.a>
+              </a>
 
-              <motion.a 
+              <a
                 href="tel:+33768490819"
-                whileHover={{ x: 10 }}
                 className="flex items-center gap-4 p-4 bg-white/50 border border-white/60 rounded-xl cursor-pointer hover:bg-white/80 transition-colors shadow-sm"
               >
                 <div className="p-3 contact-icon rounded-lg">
@@ -152,10 +137,9 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                   <p className="text-sm text-slate-500">Téléphone</p>
                   <p className="font-medium text-slate-900">+33 7 68 49 08 19</p>
                 </div>
-              </motion.a>
+              </a>
 
-              <motion.div
-                whileHover={{ x: 10 }}
+              <div
                 className="flex items-center gap-4 p-4 bg-white/50 border border-white/60 rounded-xl shadow-sm"
               >
                 <div className="p-3 contact-icon rounded-lg">
@@ -165,16 +149,12 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                   <p className="text-sm text-slate-500">Localisation</p>
                   <p className="font-medium text-slate-900">Annecy, France</p>
                 </div>
-              </motion.div>
+              </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Contact Form avec EmailJS */}
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
+          <div data-reveal data-stagger={2}>
             <form ref={formRef} onSubmit={handleSubmit} className="space-y-6 bg-white/40 p-8 rounded-2xl border border-white/50 shadow-sm">
               <div aria-hidden="true" className="contact-honeypot"><label htmlFor="website">Site web (laisser vide)</label><input ref={honeypot} id="website" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
               {formData.message === CV_REQUEST_MESSAGE && <p className="cv-request-hint" role="status">Demande de CV préparée. Indiquez votre nom et votre email, puis envoyez-moi le message.</p>}
@@ -236,30 +216,20 @@ export function Contact({ cvRequestCount }: { cvRequestCount: number }) {
                 ) : (
                   <>
                     <span>{remaining > 0 ? `Réessayer dans ${countdown}` : formData.message === CV_REQUEST_MESSAGE ? "Envoyer ma demande de CV" : "Envoyer le message"}</span>
-                    <motion.div
-                      animate={{ x: [0, 5, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    >
-                      <Send size={18} className="ml-2" />
-                    </motion.div>
+                    <span className="contact-send-icon"><Send size={18} className="ml-2" /></span>
                   </>
                 )}
               </Button>
               {remaining > 0 && <p className="text-sm text-slate-600">Pour limiter les abus, un délai de cinq minutes est nécessaire entre deux envois.</p>}
             </form>
-          </motion.div>
+          </div>
         </div>
 
         {/* Footer */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.5, delay: 0.4 }}
-          className="mt-20 pt-8 border-t border-slate-200 text-center text-slate-500"
-        >
+        <div data-reveal className="mt-20 pt-8 border-t border-slate-200 text-center text-slate-500">
           <p>© 2026 Tom Franzi. Tous droits réservés.</p>
           <p className="text-sm mt-2">Développé avec React, curiosité et passion.</p>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
